@@ -29,6 +29,8 @@
 
 页面打开时会先要一个口令：
 
+![口令页](preview-gate.jpg)
+
 ```js
 // js/data.js
 passcode: 'siting0520',
