@@ -380,6 +380,26 @@ body.is-gated { overflow: hidden; }
 
 .hero__scroll:hover { color: var(--rose); }
 
+.hero__count {
+  margin: 20px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  animation: fade-up 1.2s 0.8s var(--ease) both;
+}
+
+.hero__count b {
+  display: inline-block;
+  min-width: 1.1em;
+  margin: 0 0.18em;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--rose);
+  font-variant-numeric: tabular-nums;
+  vertical-align: -0.06em;
+}
+
 .hero__arrow {
   display: block;
   font-size: 15px;
@@ -1074,6 +1094,231 @@ main { display: block; }
   letter-spacing: 0.02em;
 }
 
+/* ---------------------------------------------- 我们的日子 */
+
+.milestones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto clamp(28px, 5vw, 44px);
+  padding: 0;
+  list-style: none;
+}
+
+.milestone {
+  position: relative;
+  padding: 28px 24px 30px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.milestone__date {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  color: var(--rose);
+  font-variant-numeric: tabular-nums;
+}
+
+.milestone__title {
+  margin: 12px 0 10px;
+  font-family: var(--serif);
+  font-size: 1.06rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.milestone__text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+
+.milestone__tag {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--rose-wash);
+  color: var(--rose-deep);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.milestone--future {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.milestone--future .milestone__title { color: var(--rose-deep); }
+
+/* 倒数 */
+
+.countdown {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(30px, 5vw, 46px) 24px;
+  text-align: center;
+  border-radius: 20px;
+  color: #fdf3ef;
+  background:
+    radial-gradient(60% 120% at 50% 0%, rgba(233, 170, 180, 0.22) 0%, transparent 70%),
+    linear-gradient(160deg, #3a2429, #211518 70%);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.countdown__label {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  color: rgba(253, 243, 239, 0.62);
+}
+
+.countdown__num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0 10px;
+  font-family: var(--serif);
+  font-size: clamp(4rem, 13vw, 7rem);
+  line-height: 1;
+  color: #fdf3ef;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown__unit {
+  font-size: 0.28em;
+  letter-spacing: 0.2em;
+  color: rgba(233, 170, 180, 0.85);
+}
+
+.countdown__time {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: rgba(253, 243, 239, 0.68);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------- 关于你 */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  max-width: 900px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.stat {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--card);
+}
+
+.stat__label {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.stat__note {
+  margin: 5px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.stat__value {
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  color: var(--rose);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------- 刮刮卡 */
+
+.scratch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.scratch-card {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.scratch-card__paper {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 26px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.95;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.scratch-card__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.scratch-card__cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.scratch-card.is-done .scratch-card__cover {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+}
+
 /* ---------------------------------------------- 页脚 */
 
 .footer {
@@ -1140,6 +1385,13 @@ main { display: block; }
 @media (max-width: 900px) {
   .gallery { columns: 2; column-gap: 20px; }
   .polaroid { margin-bottom: 20px; }
+  .scratch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .milestones { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr; }
+  .scratch-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {

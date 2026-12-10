@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>王思婷 · 我们的恋爱网页</title>
-<meta name="description" content="写给王思婷的恋爱网页：照片、语录、语音和日记。">
+<title>王思婷 · 我们的日子</title>
+<meta name="description" content="写给王思婷的恋爱网页：照片、语录、语音、日记和倒数。">
 <meta name="theme-color" content="#fbf5ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c0566b' d='M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -37,15 +37,20 @@
   <div class="hero__halo" aria-hidden="true"></div>
   <p class="hero__eyebrow">For 王思婷</p>
   <h1 class="hero__name">王思婷</h1>
-  <p class="hero__sub">写给唯一想认真喜欢的人</p>
+  <p class="hero__sub" id="heroSub">从 6 月 7 日那天起，日子有了编号</p>
 
   <p class="hero__days">
-    我们已经在一起 <b id="daysCount">—</b> 天
+    我们认识 <b id="daysCount">—</b> 天
   </p>
   <p class="hero__meta">
     <span>since <span id="sinceDate">—</span></span>
     <span class="dot">·</span>
     <span>今天 <span id="todayDate">—</span></span>
+  </p>
+
+  <p class="hero__count" id="heroCount">
+    <span id="heroCountLabel">距离正式在一起</span>
+    <b id="heroCountNum">—</b> 天
   </p>
 
   <a class="hero__scroll" href="#gallery">
@@ -98,9 +103,38 @@
     </figure>
   </section>
 
+  <section class="section" id="days">
+    <div class="section__head reveal">
+      <p class="kicker">03 / Days</p>
+      <h2>我们的日子</h2>
+      <p class="lede">三个日子，前面两个已经发生，第三个还在路上。</p>
+    </div>
+
+    <ol class="milestones" id="milestoneList"></ol>
+
+    <div class="countdown reveal" id="countdown">
+      <p class="countdown__label" id="cdLabel">距离正式在一起</p>
+      <p class="countdown__num">
+        <span id="cdDays">—</span>
+        <span class="countdown__unit">天</span>
+      </p>
+      <p class="countdown__time" id="cdTime">—</p>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="section__head reveal">
+      <p class="kicker">04 / About</p>
+      <h2>关于你</h2>
+      <p class="lede">一份不太正经的人物卡，数据仅供参考。</p>
+    </div>
+
+    <div class="stats" id="statList"></div>
+  </section>
+
   <section class="section" id="voice">
     <div class="section__head reveal">
-      <p class="kicker">03 / Voice</p>
+      <p class="kicker">05 / Voice</p>
       <h2>语音信箱</h2>
       <p class="lede">不方便打电话的时候，就点开听一下。</p>
     </div>
@@ -110,12 +144,22 @@
 
   <section class="section" id="diary">
     <div class="section__head reveal">
-      <p class="kicker">04 / Diary</p>
+      <p class="kicker">06 / Diary</p>
       <h2>一起写下的日子</h2>
       <p class="lede">日子很普通，和你一起就不算浪费。</p>
     </div>
 
     <div class="timeline" id="diaryList"></div>
+  </section>
+
+  <section class="section" id="scratch">
+    <div class="section__head reveal">
+      <p class="kicker">07 / Scratch</p>
+      <h2>刮开看看</h2>
+      <p class="lede">用手指或者鼠标，把上面那层灰刮掉。</p>
+    </div>
+
+    <div class="scratch-grid" id="scratchGrid"></div>
   </section>
 
 </main>

@@ -9,58 +9,84 @@
   var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var pad = function (n) { return String(n).padStart(2, '0'); };
 
-  /* ---------------------------------------------- 顶部：天数与日期 */
+  /* ---------------------------------------------- 顶部：天数与倒数 */
   function parseDate(str) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '').trim());
     if (!m) return null;
     return new Date(+m[1], +m[2] - 1, +m[3]);
   }
 
+  function fmtDate(d) {
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
+  }
+
+  function dayDiff(a, b) {
+    return Math.round((b - a) / 86400000);
+  }
+
+  function midnight(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
   function initHero() {
-    var since = parseDate(SITE.since);
-    var daysEl = $('#daysCount');
+    var us = SITE.us || {};
+    var met = parseDate(us.met);
+    var official = parseDate(us.official);
+    var now = new Date();
+    var today = midnight(now);
+
     var sinceEl = $('#sinceDate');
     var todayEl = $('#todayDate');
-    var now = new Date();
+    var daysEl = $('#daysCount');
+    var subEl = $('#heroSub');
+    var countLabel = $('#heroCountLabel');
+    var countNum = $('#heroCountNum');
 
-    if (sinceEl && since) sinceEl.textContent = since.getFullYear() + '.' + pad(since.getMonth() + 1) + '.' + pad(since.getDate());
+    if (sinceEl && met) sinceEl.textContent = fmtDate(met);
 
     if (todayEl) {
       var week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
-      todayEl.textContent = now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + ' ' + week;
+      todayEl.textContent = fmtDate(now) + ' ' + week;
     }
 
-    if (!daysEl) return;
+    if (!met || !daysEl) return;
 
-    if (!since) {
-      daysEl.textContent = '—';
-      return;
+    var known = dayDiff(met, today) + 1;
+
+    if (official) {
+      var left = dayDiff(today, official);
+      if (left > 0) {
+        if (countLabel) countLabel.textContent = '距离正式在一起';
+        if (countNum) countNum.textContent = String(left);
+        if (subEl) subEl.textContent = '从六月七日那天起，日子开始有编号';
+      } else {
+        var together = dayDiff(official, today) + 1;
+        if (countLabel) countLabel.textContent = '我们已经正式在一起';
+        if (countNum) countNum.textContent = String(together);
+        if (subEl) subEl.textContent = '一月一日那天，我们把"试试"删掉了';
+      }
     }
 
-    var start = new Date(since.getFullYear(), since.getMonth(), since.getDate());
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var days = Math.max(0, Math.round((today - start) / 86400000));
-
-    if (prefersReduced || days === 0) {
-      daysEl.textContent = String(days);
+    if (prefersReduced || known === 0) {
+      daysEl.textContent = String(known);
       return;
     }
 
     /* 数字滚上去，像在数日子；同时留一个兜底，避免动画不跑时停在 0 */
-    var duration = Math.min(1200, 300 + Math.log10(days + 1) * 400);
+    var duration = Math.min(1200, 300 + Math.log10(known + 1) * 400);
     var t0 = null;
     var settled = false;
     function settle() {
       if (settled) return;
       settled = true;
-      daysEl.textContent = String(days);
+      daysEl.textContent = String(known);
     }
     function tick(ts) {
       if (settled) return;
       if (t0 === null) t0 = ts;
       var p = Math.min(1, (ts - t0) / duration);
       var eased = 1 - Math.pow(1 - p, 3);
-      daysEl.textContent = String(Math.round(days * eased));
+      daysEl.textContent = String(Math.round(known * eased));
       if (p < 1) requestAnimationFrame(tick);
       else settle();
     }
@@ -659,6 +685,288 @@
     }
   }
 
+  /* ---------------------------------------------- 我们的日子 */
+  function initMilestones() {
+    var list = $('#milestoneList');
+    if (!list) return;
+    var items = SITE.milestones || [];
+    if (!items.length) {
+      list.remove();
+      return;
+    }
+
+    var today = midnight(new Date());
+
+    items.forEach(function (m) {
+      var d = parseDate(m.date);
+      if (!d) return;
+
+      var past = d <= today;
+      var li = document.createElement('li');
+      li.className = 'milestone' + (past ? '' : ' milestone--future');
+
+      var date = document.createElement('p');
+      date.className = 'milestone__date';
+      date.textContent = fmtDate(d);
+
+      var title = document.createElement('h3');
+      title.className = 'milestone__title';
+      title.textContent = m.title || '';
+
+      var text = document.createElement('p');
+      text.className = 'milestone__text';
+      text.textContent = m.text || '';
+
+      li.appendChild(date);
+      li.appendChild(title);
+      li.appendChild(text);
+
+      if (!past) {
+        var tag = document.createElement('span');
+        tag.className = 'milestone__tag';
+        tag.textContent = '还有 ' + dayDiff(today, d) + ' 天';
+        li.appendChild(tag);
+      }
+
+      list.appendChild(li);
+    });
+  }
+
+  /* 实时倒数，跨过目标日自动变成"已经在一起" */
+  function initCountdown() {
+    var box = $('#countdown');
+    if (!box) return;
+
+    var cfg = SITE.countdown || {};
+    var target = parseDate(cfg.target);
+    if (!target) {
+      box.remove();
+      return;
+    }
+
+    var labelEl = $('#cdLabel');
+    var daysEl = $('#cdDays');
+    var timeEl = $('#cdTime');
+    var timer = null;
+
+    function frame() {
+      var now = new Date();
+      var diff = target - now;
+
+      if (diff <= 0) {
+        var since = dayDiff(midnight(target), midnight(now));
+        if (labelEl) labelEl.textContent = cfg.after || '我们已经正式在一起';
+        if (daysEl) daysEl.textContent = String(since);
+        if (timeEl) timeEl.textContent = '从这一天起，每天都是新的';
+        if (timer) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+        return;
+      }
+
+      var days = Math.ceil(diff / 86400000);
+      var rest = diff - Math.floor(diff / 86400000) * 86400000;
+      var h = Math.floor(rest / 3600000);
+      var m = Math.floor((rest % 3600000) / 60000);
+      var s = Math.floor((rest % 60000) / 1000);
+
+      if (labelEl) labelEl.textContent = cfg.before || '距离正式在一起';
+      if (daysEl) daysEl.textContent = String(days);
+      if (timeEl) timeEl.textContent = '剩余 ' + pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    frame();
+    timer = window.setInterval(frame, 1000);
+  }
+
+  /* ---------------------------------------------- 关于你 */
+  function initStats() {
+    var list = $('#statList');
+    if (!list) return;
+    var items = SITE.stats || [];
+
+    items.forEach(function (s) {
+      var row = document.createElement('div');
+      row.className = 'stat';
+
+      var left = document.createElement('div');
+      left.className = 'stat__main';
+
+      var label = document.createElement('p');
+      label.className = 'stat__label';
+      label.textContent = s.label || '';
+      left.appendChild(label);
+
+      if (s.note) {
+        var note = document.createElement('p');
+        note.className = 'stat__note';
+        note.textContent = s.note;
+        left.appendChild(note);
+      }
+
+      var value = document.createElement('span');
+      value.className = 'stat__value';
+      value.textContent = s.value || '';
+
+      row.appendChild(left);
+      row.appendChild(value);
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------------------------------------------- 刮刮卡 */
+  function initScratch() {
+    var grid = $('#scratchGrid');
+    if (!grid) return;
+    var cards = SITE.scratch || [];
+    if (!cards.length) {
+      grid.remove();
+      return;
+    }
+
+    cards.forEach(function (text, i) {
+      var figure = document.createElement('figure');
+      figure.className = 'scratch-card';
+
+      var paper = document.createElement('div');
+      paper.className = 'scratch-card__paper';
+      paper.textContent = text;
+
+      var canvas = document.createElement('canvas');
+      canvas.className = 'scratch-card__cover';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', '可刮开的卡片 ' + (i + 1) + '：' + text);
+
+      var cap = document.createElement('figcaption');
+      cap.className = 'scratch-card__cap';
+      cap.textContent = '刮开 № ' + (i + 1);
+
+      figure.appendChild(paper);
+      figure.appendChild(canvas);
+      figure.appendChild(cap);
+      grid.appendChild(figure);
+
+      mountScratch(figure, canvas);
+    });
+  }
+
+  function mountScratch(card, canvas) {
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var drawing = false;
+    var lastCheck = 0;
+    var done = false;
+
+    function paint() {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var w = rect.width;
+      var h = rect.height;
+
+      var g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#dbc9c4');
+      g.addColorStop(0.5, '#c8b2ac');
+      g.addColorStop(1, '#ac928c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1;
+      for (var x = -h; x < w + h; x += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + h, h);
+        ctx.stroke();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var fs = Math.max(13, Math.min(22, w * 0.052));
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.font = '500 ' + fs + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('刮开我', w / 2, h / 2 - fs * 0.75);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.font = Math.round(fs * 0.7) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('S C R A T C H', w / 2, h / 2 + fs * 0.95);
+    }
+
+    function erase(x, y) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x, y, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function point(e) {
+      var rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function cleared() {
+      try {
+        var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        var total = 0;
+        var clear = 0;
+        for (var i = 3; i < data.length; i += 4 * 16) {
+          total += 1;
+          if (data[i] < 32) clear += 1;
+        }
+        return total ? clear / total : 0;
+      } catch (err) {
+        return 0;
+      }
+    }
+
+    function finish() {
+      if (done) return;
+      done = true;
+      card.classList.add('is-done');
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (done) return;
+      drawing = true;
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      }
+      var p = point(e);
+      erase(p.x, p.y);
+      e.preventDefault();
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing || done) return;
+      var p = point(e);
+      erase(p.x, p.y);
+      var now = Date.now();
+      if (now - lastCheck > 180) {
+        lastCheck = now;
+        if (cleared() > 0.5) finish();
+      }
+      e.preventDefault();
+    });
+
+    function stop() { drawing = false; }
+
+    canvas.addEventListener('pointerup', function () {
+      stop();
+      if (!done && cleared() > 0.45) finish();
+    });
+    canvas.addEventListener('pointercancel', stop);
+    canvas.addEventListener('pointerleave', stop);
+
+    paint();
+  }
+
   /* ---------------------------------------------- 启动 */
   function boot() {
     initHero();
@@ -668,6 +976,10 @@
     initQuotes();
     initVoices();
     initDiary();
+    initMilestones();
+    initCountdown();
+    initStats();
+    initScratch();
     initReveal();
     initEasterEgg();
   }
