@@ -9,3 +9,13 @@ preview-full.png
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 与本项目无关的文件（放在同一目录下的其他素材，不要提交）
+assets_src/
+source.pptx
+deck_dump.txt
+deck_text.txt
+dump_text.py
+extract_images.py
+images_map.txt
+inspect_deck.py

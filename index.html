@@ -29,28 +29,31 @@
     </form>
 
     <p class="gate__error" id="gateError" role="alert"></p>
-    <p class="gate__hint">这个页面只给一个人看。</p>
+    <p class="gate__hint" id="gateHint">这个页面只给一个人看。</p>
   </div>
 </div>
 
 <header class="hero" id="top">
   <div class="hero__halo" aria-hidden="true"></div>
-  <p class="hero__eyebrow">For 王思婷</p>
-  <h1 class="hero__name">王思婷</h1>
-  <p class="hero__sub" id="heroSub">从 6 月 7 日那天起，日子有了编号</p>
 
-  <p class="hero__days">
-    我们认识 <b id="daysCount">—</b> 天
-  </p>
+  <p class="hero__eyebrow">For 王思婷</p>
+  <h1 class="sr-only">王思婷 · 我们的日子</h1>
+
+  <div class="cover">
+    <p class="cover__line" id="coverLine1">吃饭不能玩手机</p>
+    <p class="cover__line" id="coverLine2">睡觉不能打呼噜</p>
+    <p class="cover__note" id="coverNote">我们两个人的规矩</p>
+  </div>
+
   <p class="hero__meta">
+    <span>认识 <b id="daysCount">—</b> 天</span>
+    <span class="dot">·</span>
+    <span><span id="heroCountLabel">距离正式在一起</span> <b id="heroCountNum">—</b> 天</span>
+  </p>
+  <p class="hero__meta hero__meta--sub">
     <span>since <span id="sinceDate">—</span></span>
     <span class="dot">·</span>
     <span>今天 <span id="todayDate">—</span></span>
-  </p>
-
-  <p class="hero__count" id="heroCount">
-    <span id="heroCountLabel">距离正式在一起</span>
-    <b id="heroCountNum">—</b> 天
   </p>
 
   <a class="hero__scroll" href="#gallery">

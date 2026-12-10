@@ -28,6 +28,11 @@
     return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
+  /* 口令比较：忽略所有空格、不区分大小写 */
+  function normalizePass(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
+  }
+
   function initHero() {
     var us = SITE.us || {};
     var met = parseDate(us.met);
@@ -38,9 +43,17 @@
     var sinceEl = $('#sinceDate');
     var todayEl = $('#todayDate');
     var daysEl = $('#daysCount');
-    var subEl = $('#heroSub');
     var countLabel = $('#heroCountLabel');
     var countNum = $('#heroCountNum');
+
+    /* 首屏封面：两行规矩 */
+    var cover = SITE.cover || {};
+    var line1 = $('#coverLine1');
+    var line2 = $('#coverLine2');
+    var note = $('#coverNote');
+    if (line1 && cover.line1) line1.textContent = cover.line1;
+    if (line2 && cover.line2) line2.textContent = cover.line2;
+    if (note && cover.note) note.textContent = cover.note;
 
     if (sinceEl && met) sinceEl.textContent = fmtDate(met);
 
@@ -58,12 +71,10 @@
       if (left > 0) {
         if (countLabel) countLabel.textContent = '距离正式在一起';
         if (countNum) countNum.textContent = String(left);
-        if (subEl) subEl.textContent = '从六月七日那天起，日子开始有编号';
       } else {
         var together = dayDiff(official, today) + 1;
         if (countLabel) countLabel.textContent = '我们已经正式在一起';
         if (countNum) countNum.textContent = String(together);
-        if (subEl) subEl.textContent = '一月一日那天，我们把"试试"删掉了';
       }
     }
 
@@ -614,12 +625,20 @@
     var gate = $('#gate');
     if (!gate) { onPass(); return; }
 
-    var pass = String(SITE.passcode || '').trim();
-    if (!pass) {
+    var raw = SITE.passcode;
+    if (typeof raw === 'string') raw = raw ? [raw] : [];
+    var passes = (Array.isArray(raw) ? raw : [])
+      .map(function (p) { return normalizePass(p); })
+      .filter(Boolean);
+
+    if (!passes.length) {
       gate.remove();
       onPass();
       return;
     }
+
+    var hint = $('#gateHint');
+    if (hint && SITE.gateHint) hint.textContent = SITE.gateHint;
 
     /* 本地双击打开时不用输口令，方便自己改内容；只有放到网上才验证 */
     if (location.protocol === 'file:') {
@@ -664,7 +683,7 @@
           return;
         }
 
-        if (value.toLowerCase() === pass.toLowerCase()) {
+        if (passes.indexOf(normalizePass(value)) !== -1) {
           unlock();
           return;
         }
