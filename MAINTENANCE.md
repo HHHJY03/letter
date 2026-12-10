@@ -30,6 +30,7 @@
 | 加日记 | `diary` 数组 | `date` 用 `年-月-日`，自动倒序 |
 | 改里程碑 | `milestones` | 三张卡，日期和正文 |
 | 改人物卡 | `stats` | `label` / `value` / `note` |
+| 改数字卡 | `facts` | 身高鞋码生日那排；`kind: 'birthday'` 自动算天数 |
 | 改刮刮卡 | `scratch` | 数组，加几条就多几张卡 |
 | 改语音 | `voices` | `audio` 留空 = 用系统语音朗读 |
 | 换口令 | `riddle` / `passcode` | 默认是「上句 → 对下句」；`riddle` 存在时以它为准，忽略空格、不分大小写 |

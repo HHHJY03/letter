@@ -813,6 +813,71 @@
     timer = window.setInterval(frame, 1000);
   }
 
+  /* ---------------------------------------------- 关于你：几个数字 */
+  function birthdayInfo(birthStr) {
+    var b = parseDate(birthStr);
+    if (!b) return null;
+    var today = midnight(new Date());
+    var next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+    if (next < today) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+    return { days: dayDiff(today, next) };
+  }
+
+  function initFacts() {
+    var list = $('#factList');
+    if (!list) return;
+
+    var items = SITE.facts || [];
+    if (!items.length) {
+      list.remove();
+      return;
+    }
+
+    items.forEach(function (f) {
+      var card = document.createElement('div');
+      card.className = 'fact';
+
+      var value = document.createElement('p');
+      value.className = 'fact__value';
+
+      if (f.kind === 'birthday') {
+        var info = birthdayInfo((SITE.us || {}).herBirthday);
+        if (!info) return;
+        value.textContent = info.days === 0 ? '今天' : String(info.days);
+        if (info.days > 0) {
+          var unit = document.createElement('span');
+          unit.className = 'fact__unit';
+          unit.textContent = '天';
+          value.appendChild(unit);
+        }
+      } else {
+        value.textContent = f.value || '';
+        if (f.unit) {
+          var u = document.createElement('span');
+          u.className = 'fact__unit';
+          u.textContent = f.unit;
+          value.appendChild(u);
+        }
+      }
+
+      var label = document.createElement('p');
+      label.className = 'fact__label';
+      label.textContent = f.label || '';
+
+      card.appendChild(value);
+      card.appendChild(label);
+
+      if (f.note) {
+        var note = document.createElement('p');
+        note.className = 'fact__note';
+        note.textContent = f.note;
+        card.appendChild(note);
+      }
+
+      list.appendChild(card);
+    });
+  }
+
   /* ---------------------------------------------- 关于你 */
   function initStats() {
     var list = $('#statList');
@@ -1011,6 +1076,7 @@
     initDiary();
     initMilestones();
     initCountdown();
+    initFacts();
     initStats();
     initScratch();
     initReveal();
