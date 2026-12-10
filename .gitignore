@@ -1,0 +1,11 @@
+# 临时测试产物
+.tmp-work/
+.chrome-profile/
+gate-test.html
+dark-preview.html
+preview-full.png
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

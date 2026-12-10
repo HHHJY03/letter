@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>王思婷 · 我们的恋爱网页</title>
+<meta name="description" content="写给王思婷的恋爱网页：照片、语录、语音和日记。">
+<meta name="theme-color" content="#fbf5ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c0566b' d='M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate__card">
+    <p class="gate__kicker">Private</p>
+    <h1 class="gate__title" id="gateTitle">这里有一封信</h1>
+    <p class="gate__sub">只有知道口令的人，才能打开它。</p>
+
+    <form class="gate__form" id="gateForm">
+      <label class="gate__field">
+        <span class="gate__label">口令</span>
+        <input class="gate__input" id="gateInput" type="password" autocomplete="current-password"
+               spellcheck="false" placeholder="输入我们之间的口令">
+      </label>
+      <button class="gate__submit" type="submit">打开</button>
+    </form>
+
+    <p class="gate__error" id="gateError" role="alert"></p>
+    <p class="gate__hint">这个页面只给一个人看。</p>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="hero__halo" aria-hidden="true"></div>
+  <p class="hero__eyebrow">For 王思婷</p>
+  <h1 class="hero__name">王思婷</h1>
+  <p class="hero__sub">写给唯一想认真喜欢的人</p>
+
+  <p class="hero__days">
+    我们已经在一起 <b id="daysCount">—</b> 天
+  </p>
+  <p class="hero__meta">
+    <span>since <span id="sinceDate">—</span></span>
+    <span class="dot">·</span>
+    <span>今天 <span id="todayDate">—</span></span>
+  </p>
+
+  <a class="hero__scroll" href="#gallery">
+    <span>往下看看</span>
+    <span class="hero__arrow" aria-hidden="true">↓</span>
+  </a>
+</header>
+
+<main>
+
+  <section class="section" id="gallery">
+    <div class="section__head reveal">
+      <p class="kicker">01 / Photos</p>
+      <h2>我们的照片</h2>
+      <p class="lede">没什么大事，只是把想记住的瞬间都放在这里。</p>
+    </div>
+
+    <div class="gallery" id="galleryGrid"></div>
+
+    <div class="gallery__foot reveal">
+      <label class="ghost-btn" for="photoPick">
+        ＋ 先放一张本地照片试试
+      </label>
+      <input id="photoPick" type="file" accept="image/*" multiple hidden>
+      <p class="hint" id="photoHint">只是本地预览，刷新就没了。想永久放进来，见 README。</p>
+    </div>
+  </section>
+
+  <section class="section section--quotes" id="quotes">
+    <div class="section__head reveal">
+      <p class="kicker">02 / Words</p>
+      <h2>想对你说的话</h2>
+      <p class="lede">有些话当面说不出口，就让它们留在这里。</p>
+    </div>
+
+    <figure class="quote reveal" id="quoteCard">
+      <span class="quote__mark" aria-hidden="true">“</span>
+      <blockquote class="quote__text" id="quoteText">正在加载…</blockquote>
+      <figcaption class="quote__by">— 我</figcaption>
+
+      <div class="quote__controls">
+        <button class="round-btn" id="quotePrev" type="button" aria-label="上一句">←</button>
+        <button class="pill-btn" id="quoteSpeak" type="button" aria-label="朗读这一句">
+          <span class="pill-btn__icon" aria-hidden="true">♪</span>
+          <span id="quoteSpeakLabel">朗读</span>
+        </button>
+        <button class="round-btn" id="quoteNext" type="button" aria-label="下一句">→</button>
+      </div>
+      <div class="quote__dots" id="quoteDots" role="tablist" aria-label="语录切换"></div>
+    </figure>
+  </section>
+
+  <section class="section" id="voice">
+    <div class="section__head reveal">
+      <p class="kicker">03 / Voice</p>
+      <h2>语音信箱</h2>
+      <p class="lede">不方便打电话的时候，就点开听一下。</p>
+    </div>
+
+    <div class="voices" id="voiceList"></div>
+  </section>
+
+  <section class="section" id="diary">
+    <div class="section__head reveal">
+      <p class="kicker">04 / Diary</p>
+      <h2>一起写下的日子</h2>
+      <p class="lede">日子很普通，和你一起就不算浪费。</p>
+    </div>
+
+    <div class="timeline" id="diaryList"></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="footer__line">写给我的女孩 · 王思婷</p>
+  <p class="footer__heart" id="footerHeart" role="button" tabindex="0" aria-label="点三下有一句话">♥</p>
+  <p class="footer__hidden" id="hiddenLine" hidden></p>
+  <p class="footer__note">把每一天，都过成想写进日记的样子。</p>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="查看照片">
+  <button class="lightbox__close" id="lbClose" type="button" aria-label="关闭">×</button>
+  <button class="lightbox__nav lightbox__nav--prev" id="lbPrev" type="button" aria-label="上一张">‹</button>
+  <figure class="lightbox__figure">
+    <img class="lightbox__img" id="lbImg" alt="">
+    <figcaption class="lightbox__cap" id="lbCap"></figcaption>
+  </figure>
+  <button class="lightbox__nav lightbox__nav--next" id="lbNext" type="button" aria-label="下一张">›</button>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
