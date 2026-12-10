@@ -17,13 +17,15 @@
   <div class="gate__card">
     <p class="gate__kicker">Private</p>
     <h1 class="gate__title" id="gateTitle">这里有一封信</h1>
-    <p class="gate__sub">只有知道口令的人，才能打开它。</p>
+    <p class="gate__sub" id="gateSub">对上下句，才打得开。</p>
+
+    <p class="gate__ask" id="gateAsk" hidden></p>
 
     <form class="gate__form" id="gateForm">
       <label class="gate__field">
-        <span class="gate__label">口令</span>
-        <input class="gate__input" id="gateInput" type="password" autocomplete="current-password"
-               spellcheck="false" placeholder="输入我们之间的口令">
+        <span class="gate__label" id="gateLabel">对下句</span>
+        <input class="gate__input" id="gateInput" type="password" autocomplete="off"
+               spellcheck="false" placeholder="你会怎么对？">
       </label>
       <button class="gate__submit" type="submit">打开</button>
     </form>

@@ -168,10 +168,27 @@ body.is-gated { overflow: hidden; }
   color: var(--ink-soft);
 }
 
+/* 门上的上句 */
+.gate__ask {
+  margin: 30px auto 0;
+  max-width: 340px;
+  padding: 20px 0;
+  font-family: var(--serif);
+  font-size: clamp(1.1rem, 4.4vw, 1.45rem);
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: var(--rose-deep);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.gate__ask[hidden] { display: none; }
+
 .gate__form {
   display: grid;
   gap: 12px;
-  margin-top: 34px;
+  margin-top: 26px;
   text-align: left;
 }
 

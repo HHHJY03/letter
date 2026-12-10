@@ -625,7 +625,8 @@
     var gate = $('#gate');
     if (!gate) { onPass(); return; }
 
-    var raw = SITE.passcode;
+    var riddle = SITE.riddle || null;
+    var raw = (riddle && riddle.answer) ? riddle.answer : SITE.passcode;
     if (typeof raw === 'string') raw = raw ? [raw] : [];
     var passes = (Array.isArray(raw) ? raw : [])
       .map(function (p) { return normalizePass(p); })
@@ -635,6 +636,19 @@
       gate.remove();
       onPass();
       return;
+    }
+
+    /* 门上是上句，她要对下句 */
+    if (riddle && riddle.ask) {
+      var askEl = $('#gateAsk');
+      var askLabel = $('#gateLabel');
+      var askSub = $('#gateSub');
+      if (askEl) {
+        askEl.textContent = riddle.ask;
+        askEl.hidden = false;
+      }
+      if (askLabel) askLabel.textContent = '对下句';
+      if (askSub) askSub.textContent = '对上下句，才打得开。';
     }
 
     var hint = $('#gateHint');
@@ -688,7 +702,7 @@
           return;
         }
 
-        if (error) error.textContent = '口令不对，再想想？';
+        if (error) error.textContent = (riddle && riddle.ask) ? '对不上，再想想。' : '口令不对，再想想？';
         gate.classList.remove('is-shake');
         void gate.offsetWidth;
         gate.classList.add('is-shake');
