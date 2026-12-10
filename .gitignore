@@ -19,3 +19,5 @@ dump_text.py
 extract_images.py
 images_map.txt
 inspect_deck.py
+
+hardware/
