@@ -20,4 +20,8 @@ extract_images.py
 images_map.txt
 inspect_deck.py
 
+# PCB 工程、下单资料和私有预览不随网页发布
 hardware/
+/PCB/
+/下单文件/
+/本地预览/
