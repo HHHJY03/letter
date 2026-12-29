@@ -1,645 +1,1140 @@
-/* 广州来信 | 原生浏览器脚本，无需安装依赖。内容见 data.js */
-(() => {
+/* 王思婷 · 恋爱网页 交互逻辑
+   纯原生 JS，不需要构建，双击 index.html 就能跑。 */
+(function () {
   'use strict';
-  const site = window.SITE || {};
-  const us = site.us || {}, cover = site.cover || {}, letter = site.letter || {};
-  const $ = id => document.getElementById(id);
-  const all = selector => Array.from(document.querySelectorAll(selector));
-  const text = (id, str) => {
-    const node = $(id), value = String(str ?? '');
-    if (node.textContent !== value) node.textContent = value;
-  };
-  const el = (tag, cls, str) => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (str != null) node.textContent = str;
-    return node;
-  };
-  function button(cls, label) {
-    const btn = el('button', cls, label);
-    btn.type = 'button';
-    return btn;
-  }
-  function icon(name) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    const use = document.createElementNS(ns, 'use');
-    svg.setAttribute('class', 'ico');
-    svg.setAttribute('aria-hidden', 'true');
-    use.setAttribute('href', '#i-' + name);
-    svg.append(use);
-    return svg;
-  }
-  const pad = n => String(n).padStart(2, '0');
-  const local = location.protocol === 'file:';
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function showSection(id, show) {
-    $(id).hidden = !show;
-    const link = document.querySelector('#catalog a[href="#' + id + '"]');
-    if (link) link.hidden = !show;
-  }
-  function swipe(node, step) {
-    let start;
-    node.addEventListener('touchstart', e => {
-      start = e.touches.length === 1 ? e.touches[0] : null;
-    }, {passive: true});
-    node.addEventListener('touchend', e => {
-      if (!start || e.touches.length) return;
-      const dx = e.changedTouches[0].clientX - start.clientX;
-      const dy = e.changedTouches[0].clientY - start.clientY;
-      start = null;
-      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.45) step(dx > 0 ? -1 : 1);
-    }, {passive: true});
-    node.addEventListener('touchcancel', () => { start = null; });
-  }
 
-  // 所有纪念日以广州当地的日历为准，跨时区也保持一致。
-  const DAY = 86400000, OFFSET = 8 * 3600000;
-  const chinaNow = () => Date.now() + OFFSET + previewShift;
-  const dayOf = (ms = chinaNow()) => Math.floor(ms / DAY) * DAY;
-  const dateString = ms => new Date(ms).toISOString().slice(0, 10);
-  const dotDate = ms => dateString(ms).replace(/-/g, '.');
+  var SITE = window.SITE;
+  if (!SITE || !SITE.us) {
+    document.getElementById('gateError').textContent = '信还没加载好，请刷新一下。';
+    document.getElementById('gateForm').hidden = true;
+    return;
+  }
+  // 仅本地文件允许预演元旦，线上始终使用实际的北京时间。
+  var local = location.protocol === 'file:';
+  var preview = local ? new URLSearchParams(location.search).get('preview') : null;
+  var previewTime = preview === 'official' ? Date.parse(SITE.us.official + 'T17:00:00+08:00') : NaN;
+  var previewShift = Number.isFinite(previewTime) ? previewTime - Date.now() : 0;
+  function cardTime() { return Date.now() + previewShift; }
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+
+  /* ---------------------------------------------- 顶部：天数与倒数 */
+  // 日期按北京时间更新，年月日直接用于日历计算。
+  function localDay(ms) {
+    var date = new Date((ms == null ? cardTime() : ms) + 28800000);
+    return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  }
   function parseDate(str) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(str)) return null;
-    const ms = Date.parse(str + 'T00:00:00Z');
-    return Number.isFinite(ms) && dateString(ms) === str ? ms : null;
-  }
-  const resolveDate = item => parseDate(item.date || us[item.key]);
-  const met = parseDate(us.met);
-  const official = parseDate(us.official || site.countdown?.target);
-  const birthday = parseDate(/^\d\d-\d\d$/.test(us.herBirthday) ? '2000-' + us.herBirthday : us.herBirthday);
-  const localView = local ? new URLSearchParams(location.search).get('preview') : null;
-  // 本地预演只改这次浏览器页面内的时钟，外网不读取该参数。
-  const previewShift = localView === 'official' && official != null
-    ? official + 17 * 3600000 - (Date.now() + OFFSET) : 0;
-  function birthdayText(today) {
-    const year = new Date(today).getUTCFullYear();
-    const b = new Date(birthday);
-    const calc = yy => Date.UTC(yy, b.getUTCMonth(), b.getUTCDate());
-    const next = calc(year) < today ? calc(year+1) : calc(year);
-    return (next - today) / DAY;
+    if (/^\d\d-\d\d$/.test(str)) str = '2000-' + str;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '').trim());
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3]);
   }
 
-  // 口令只负责拆信仪式。只记在本标签页，合上信时清除。
-  const storeKey = 'letter-unlocked-v1';
-  const normalize = str => String(str || '').normalize('NFKC').replace(/[\s，。,.！!？?、~～]+/g,'').toLowerCase();
-  const raw = site.riddle?.answer ?? site.passcode ?? [];
-  const passes = [raw].flat().map(normalize).filter(Boolean);
-  let remembered = false, ready = false, clockTimer;
-  try { remembered = sessionStorage.getItem(storeKey) === '1'; } catch {}
-  function initGate() {
-    const question = site.riddle?.ask;
-    const name = site.her?.short || site.her?.name || '你';
-    all('[data-city]').forEach(node => { node.textContent = (cover.city || '广州') + '来信'; });
-    text('postDate', official == null ? dotDate(dayOf()) : dotDate(official));
-    text('addressee', name + '，亲启');
-    text('gateSub', question ? cover.prompt : '写下我们约好的暗号。');
-    $('promptRow').hidden = !question;
-    text('gateAsk', question);
-    text('submitText', cover.submit || '拆开这封信');
-    if (!question) {
-      text('gateLabel','暗号');
-      $('gateInput').placeholder = '输入暗号';
+  function fmtDate(d) {
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
+  }
+
+  function dayDiff(a, b) {
+    return Math.round((b - a) / 86400000);
+  }
+
+  function midnight(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  /* 口令比较：忽略所有空格、不区分大小写 */
+  function normalizePass(s) {
+    return String(s == null ? '' : s).normalize('NFKC').replace(/[\s，。,.！!？?、~～]+/g,'').toLowerCase();
+  }
+
+  function initHero() {
+    var us = SITE.us || {};
+    var met = parseDate(us.met);
+    var official = parseDate(us.official);
+    var now = localDay();
+    var today = midnight(now);
+
+    var sinceEl = $('#sinceDate');
+    var todayEl = $('#todayDate');
+    var daysEl = $('#daysCount');
+    var countLabel = $('#heroCountLabel');
+    var countNum = $('#heroCountNum');
+
+    /* 首屏封面：两行规矩 */
+    var cover = SITE.cover || {};
+    var line1 = $('#coverLine1');
+    var line2 = $('#coverLine2');
+    var note = $('#coverNote');
+    if (line1 && cover.line1) line1.textContent = cover.line1;
+    if (line2 && cover.line2) line2.textContent = cover.line2;
+    if (note && cover.note) note.textContent = cover.note;
+
+    if (sinceEl && met) sinceEl.textContent = fmtDate(met);
+
+    if (todayEl) {
+      var week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+      todayEl.textContent = fmtDate(now) + ' ' + week;
     }
-    $('hintButton').hidden = !site.gateHint;
-    $('hintButton').onclick = () => {
-      $('gateHint').hidden = !$('gateHint').hidden;
-      text('gateHint', site.gateHint);
-      $('hintButton').setAttribute('aria-expanded', String(!$('gateHint').hidden));
-      text('hintButton', $('gateHint').hidden ? '忘了暗号？看提示' : '收起提示');
-    };
-    $('gateInput').oninput = () => {
-      text('gateError', '');
-      $('gateInput').removeAttribute('aria-invalid');
-    };
-    $('gateForm').onsubmit = event => {
-      event.preventDefault();
-      const value = normalize($('gateInput').value);
-      if (passes.includes(value)) {
-        try { sessionStorage.setItem(storeKey, '1'); } catch {}
-        openBook(true);
-        return;
+
+    if (!met || !daysEl) return;
+
+    var known = Math.max(0, dayDiff(met, today) + 1);
+
+    if (official) {
+      var left = dayDiff(today, official);
+      if (left > 0) {
+        if (countLabel) countLabel.textContent = '距离正式在一起';
+        if (countNum) countNum.textContent = String(left);
+      } else {
+        var together = dayDiff(official, today) + 1;
+        if (countLabel) countLabel.textContent = '在一起的第';
+        if (countNum) countNum.textContent = String(together);
       }
-      text('gateError', !value ? '先写下' + (question ? '下一句' : '暗号') + '吧。' : '差一点，再想想？');
-      $('gateInput').setAttribute('aria-invalid', 'true');
-      $('gateInput').focus();
-      $('gateInput').select();
-    };
-    $('closeBook').hidden = !passes.length;
-    $('closeBook').onclick = closeBook;
-    if (!passes.length || (local ? localView !== 'cover' && location.hash !== '#gate' : remembered)) openBook(false);
-  }
-  function openBook(fromInput) {
-    $('gateInput').blur();
-    $('gate').hidden = true;
-    $('book').hidden = false;
-    $('themeColor').content = matchMedia('(prefers-color-scheme: dark)').matches ? '#172238' : '#fbf6ea';
-    document.title = (site.her?.name || '给你') + ' · 见字如面';
-    if (!ready) {
-      initLetter();
-      initMenu();
-      initGallery();
-      initDiary();
-      initAbout();
-      initQuotes();
-      initVoices();
-      initScratch();
-      initHeart();
-      ready = true;
     }
-    runClock();
-    if (fromInput) {
-      $('salute').focus({preventScroll:true});
-      window.scrollTo({top:0,behavior:'instant'});
-      if (!reduced()) $('book').animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}], {duration:510,easing:'ease-out'});
-    } else if (location.hash && $(location.hash.slice(1))?.closest('#book')) {
-      requestAnimationFrame(() => $(location.hash.slice(1))?.scrollIntoView({behavior:'instant'}));
+
+    if (prefersReduced || known === 0 || daysEl.textContent !== "—") {
+      daysEl.textContent = String(known);
+      return;
     }
-    updateProgress();
-  }
-  function closeBook() {
-    try { sessionStorage.removeItem(storeKey); } catch {}
-    stopPlaying();
-    clearInterval(clockTimer);
-    closeMenu();
-    $('book').hidden = true;
-    $('gate').hidden = false;
-    $('gateInput').value = '';
-    $('themeColor').content = '#192d48';
-    document.title = '广州来信 · 见字如面';
-    if (!$('gateHint').hidden) $('hintButton').click();
-    if (location.hash) {
-      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+
+    /* 数字滚上去，像在数日子；同时留一个兜底，避免动画不跑时停在 0 */
+    var duration = Math.min(1200, 300 + Math.log10(known + 1) * 400);
+    var t0 = null;
+    var settled = false;
+    function settle() {
+      if (settled) return;
+      settled = true;
+      daysEl.textContent = String(known);
     }
-    window.scrollTo({top:0,behavior:'instant'});
+    function tick(ts) {
+      if (settled) return;
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      daysEl.textContent = String(Math.round(known * eased));
+      if (p < 1) requestAnimationFrame(tick);
+      else settle();
+    }
+    requestAnimationFrame(tick);
+    window.setTimeout(settle, duration + 600);
   }
-  function initLetter() {
-    text('salute', (site.her?.short || site.her?.name || '你') + '，' + (letter.title || '见字如面。'));
-    for (const paragraph of (letter.paragraphs || [])) $('paragraphs').append(el('p', '', paragraph));
-    text('fullName', site.her?.name);
-    text('signature', letter.signature);
-    text('footerNote', letter.caption);
-    text('coverLine1', cover.line1);
-    text('coverLine2', cover.line2);
-    text('coverNote', cover.note);
-    $('wishButton').onclick = () => {
-      const reveal = $('wish').hidden;
-      $('wish').hidden = !reveal;
-      $('wishButton').setAttribute('aria-expanded', String(reveal));
-      text('wishCaption', reveal ? '收好这个心愿' : '点亮一盏心愿灯');
-      text('wish', letter.wish);
-      if (reveal && !reduced()) {
-        for (let i = 0; i < 7; i++) {
-          const spark = el('i', 'floating');
-          spark.setAttribute('aria-hidden','true');
-          spark.style.setProperty('--dx',(i-3)*14 + 'px');
-          spark.style.animationDelay = (i*85) + 'ms';
-          $('wishButton').append(spark);
-          setTimeout(() => spark.remove(), 3000);
+
+  /* ---------------------------------------------- 照片墙 + 灯箱 */
+  var photos = (SITE.photos || []).map(function (p) {
+    if (!local && /^assets\/photos\/photo-[1-6]\.svg$/.test(p.src)) {
+      return Object.assign({}, p, {src: p.src + '?v=classic1229'});
+    }
+    return p;
+  });
+  var lbIndex = 0;
+  var lbTrigger = null;
+
+  function makeCard(photo, index) {
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'polaroid';
+    card.setAttribute('data-index', String(index));
+    card.setAttribute('aria-label', '查看照片：' + (photo.caption || '第 ' + (index + 1) + ' 张'));
+
+    var frame = document.createElement('span');
+    frame.className = 'polaroid__frame';
+
+    var img = document.createElement('img');
+    img.src = photo.src;
+    img.alt = photo.alt || photo.caption || ('照片 ' + (index + 1));
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', function () { card.classList.add('is-broken'); });
+    frame.appendChild(img);
+
+    var cap = document.createElement('span');
+    cap.className = 'polaroid__cap';
+    cap.textContent = photo.caption || '';
+
+    card.appendChild(frame);
+    card.appendChild(cap);
+
+    card.addEventListener('click', function () { openLightbox(index, card); });
+    return card;
+  }
+
+  function renderGallery() {
+    var grid = $('#galleryGrid');
+    if (!grid) return;
+    grid.textContent = '';
+    photos.forEach(function (photo, i) { grid.appendChild(makeCard(photo, i)); });
+  }
+
+  function initPhotoPick() {
+    var input = $('#photoPick');
+    var hint = $('#photoHint');
+    if (!input) return;
+
+    input.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      if (!files.length) return;
+
+      files.forEach(function (file) {
+        if (!/^image\//.test(file.type)) return;
+        photos.push({
+          src: URL.createObjectURL(file),
+          caption: file.name.replace(/\.[^.]+$/, ''),
+          alt: file.name,
+          temporary: true,
+        });
+      });
+
+      renderGallery();
+      if (hint) {
+        hint.textContent = '已经把 ' + files.length + ' 张照片加进来了（只在这次打开时有效）。要永久保存，把照片放进 assets/photos/ 再改 js/data.js。';
+      }
+      input.value = '';
+    });
+  }
+
+  function openLightbox(index, trigger) {
+    var box = $('#lightbox');
+    if (!box || !photos.length) return;
+    lbIndex = (index + photos.length) % photos.length;
+    lbTrigger = trigger || null;
+
+    var img = $('#lbImg');
+    var cap = $('#lbCap');
+    var photo = photos[lbIndex];
+    if (!img) return;
+
+    img.classList.remove('is-loaded');
+    img.src = photo.src;
+    img.alt = photo.alt || photo.caption || '';
+    if (img.complete) img.classList.add('is-loaded');
+    else img.onload = function () { img.classList.add('is-loaded'); };
+
+    $('#memory').textContent = photo.note || '';
+    if (cap) cap.textContent = (photo.caption || '') + (photos.length > 1 ? '　' + (lbIndex + 1) + ' / ' + photos.length : '');
+
+    box.hidden = false;
+    document.body.classList.add('is-locked');
+    var close = $('#lbClose');
+    if (close) close.focus();
+  }
+
+  function closeLightbox() {
+    var box = $('#lightbox');
+    if (!box || box.hidden) return;
+    box.hidden = true;
+    document.body.classList.remove('is-locked');
+    if (lbTrigger && document.contains(lbTrigger)) lbTrigger.focus({preventScroll:true});
+  }
+
+  function stepLightbox(dir) {
+    if (!photos.length) return;
+    lbIndex = (lbIndex + dir + photos.length) % photos.length;
+    var img = $('#lbImg');
+    var cap = $('#lbCap');
+    var photo = photos[lbIndex];
+    if (!img) return;
+    img.classList.remove('is-loaded');
+    img.src = photo.src;
+    img.alt = photo.alt || photo.caption || '';
+    if (img.complete) img.classList.add('is-loaded');
+    else img.onload = function () { img.classList.add('is-loaded'); };
+    $('#memory').textContent = photo.note || '';
+    if (cap) cap.textContent = (photo.caption || '') + (photos.length > 1 ? '　' + (lbIndex + 1) + ' / ' + photos.length : '');
+  }
+
+  function initLightbox() {
+    var box = $('#lightbox');
+    if (!box) return;
+    swipe(box,stepLightbox);
+    box.addEventListener('click', function (e) {
+      if (e.target === box || e.target.classList.contains('lightbox__figure')) closeLightbox();
+    });
+    var close = $('#lbClose');
+    if (close) close.addEventListener('click', closeLightbox);
+    var prev = $('#lbPrev');
+    var next = $('#lbNext');
+    if (prev) prev.addEventListener('click', function () { stepLightbox(-1); });
+    if (next) next.addEventListener('click', function () { stepLightbox(1); });
+
+    document.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+    });
+  }
+
+  /* ---------------------------------------------- 语录 + 朗读 */
+  var quotes = (SITE.quotes || []).slice();
+  var quoteIndex = 0;
+  var quoteAnimating = false;
+
+  function showQuote(next, dir) {
+    var textEl = $('#quoteText');
+    var dots = $$('#quoteDots .dot-btn');
+    if (!textEl || !quotes.length) return;
+    if (quoteAnimating) return;
+
+    next = (next + quotes.length) % quotes.length;
+    if (next === quoteIndex && textEl.textContent === quotes[quoteIndex]) {
+      /* 第一次进来时直接写 */
+      textEl.textContent = quotes[quoteIndex];
+      return;
+    }
+
+    quoteIndex = next;
+    dots.forEach(function (d, i) {
+      d.setAttribute('aria-selected', i === quoteIndex ? 'true' : 'false');
+    });
+
+    if (prefersReduced) {
+      textEl.textContent = quotes[quoteIndex];
+      return;
+    }
+
+    quoteAnimating = true;
+    textEl.classList.add(dir < 0 ? 'is-out-left' : 'is-out-right');
+    window.setTimeout(function () {
+      textEl.textContent = quotes[quoteIndex];
+      textEl.classList.remove('is-out-left', 'is-out-right');
+      textEl.classList.add(dir < 0 ? 'is-in-left' : 'is-in-right');
+      window.setTimeout(function () {
+        textEl.classList.remove('is-in-left', 'is-in-right');
+        quoteAnimating = false;
+      }, 260);
+    }, 220);
+  }
+
+  function initQuotes() {
+    var textEl = $('#quoteText');
+    var dotsWrap = $('#quoteDots');
+    if (!textEl || !quotes.length) return;
+
+    if (dotsWrap) {
+      quotes.forEach(function (q, i) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot-btn';
+        dot.setAttribute('role', 'tab');
+        dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 句');
+        dot.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+        dot.addEventListener('click', function () { showQuote(i, i > quoteIndex ? 1 : -1); });
+        dotsWrap.appendChild(dot);
+      });
+    }
+
+    textEl.textContent = quotes[0];
+
+    var prev = $('#quotePrev');
+    var next = $('#quoteNext');
+    if (prev) prev.addEventListener('click', function () { showQuote(quoteIndex - 1, -1); });
+    if (next) next.addEventListener('click', function () { showQuote(quoteIndex + 1, 1); });
+
+    var card = $('#quoteCard');
+    if (card) {
+      swipe(card,function(dir){showQuote(quoteIndex+dir,dir);});
+      document.addEventListener('keydown', function (e) {
+        if (document.activeElement !== card && !card.contains(document.activeElement)) return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); showQuote(quoteIndex - 1, -1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); showQuote(quoteIndex + 1, 1); }
+      });
+    }
+
+    var speakBtn = $('#quoteSpeak');
+    if (speakBtn) {
+      speakBtn.addEventListener('click', function () {
+        var label = $('#quoteSpeakLabel');
+        if (!('speechSynthesis' in window)) {
+          if (label) label.textContent = '浏览器不支持朗读';
+          return;
         }
-      }
-    };
-  }
-  function toggleMenu(open) {
-    $('catalog').classList.toggle('open', open);
-    $('menuButton').setAttribute('aria-expanded',String(open));
-    $('menuButton').setAttribute('aria-label',open ? '关闭目录' : '打开目录');
-    $('menuButton').replaceChildren(icon(open ? 'close' : 'menu'));
-  }
-  function closeMenu() { if ($('catalog').classList.contains('open')) toggleMenu(false); }
-  function updateProgress() {
-    const range = document.documentElement.scrollHeight - innerHeight;
-    $('progress').style.transform = 'scaleX(' + Math.min(1, Math.max(0,scrollY / (range || 1))) + ')';
-  }
-  function initMenu() {
-    $('menuButton').onclick = () => toggleMenu(!$('catalog').classList.contains('open'));
-    document.addEventListener('click', e => { if (!e.composedPath().includes($('menuButton'))) closeMenu(); });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && $('catalog').classList.contains('open')) { closeMenu(); $('menuButton').focus(); }
-    });
-    $('mast').addEventListener('focusout',e => { if (e.relatedTarget && !$('mast').contains(e.relatedTarget)) closeMenu(); });
-    window.addEventListener('scroll',updateProgress,{passive:true});
-    window.addEventListener('resize',updateProgress);
+        if (speechSynthesis.speaking) {
+          speechSynthesis.cancel();
+          if (label) label.textContent = '朗读';
+          return;
+        }
+        speak(quotes[quoteIndex], {
+          onStart: function () { if (label) label.textContent = '停下'; },
+          onEnd: function () { if (label) label.textContent = '朗读'; },
+        });
+      });
+    }
   }
 
-  // 约会明信片和相册共用原生弹窗，可滑动、按方向键或点按钮。
-  const dates = (site.dates || []).filter(d => d.src);
-  const photos = (site.photos || []).filter(p => p.src);
-  let activeSet = [], activeIndex = 0, lastDraw = -1, returnTo;
-  function renderCards(grid, items) {
-    grid.replaceChildren();
-    items.forEach((item, index) => {
-      const btn = button('print');
-      btn.setAttribute('aria-label', '打开' + (item.caption || item.alt || '第 ' + (index+1) + ' 张'));
-      const frame = el('span','print-image');
-      const img = el('img');
-      img.loading = 'lazy';
-      img.alt = item.alt || item.caption || '';
-      img.src = item.src;
-      img.onerror = () => frame.replaceChildren(el('span','missing','图片暂时没能加载'));
-      const label = el('span','print-caption');
-      label.append(el('span','',item.caption || '第 ' + (index+1) + ' 张'),icon('arrow'));
-      frame.append(img);
-      btn.append(frame, label);
-      btn.onclick = () => openViewer(items,index,btn);
-      grid.append(btn);
+  /* ---------------------------------------------- 语音信箱 */
+  var speaking = null;
+
+  var voiceCache = null;
+  function pickZhVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    if (!voiceCache) {
+      var list = speechSynthesis.getVoices() || [];
+      voiceCache = list.find(function (v) { return /^zh/i.test(v.lang); }) ||
+        list.find(function (v) { return /Chinese|中文|普通话/i.test(v.name); }) || null;
+    }
+    return voiceCache;
+  }
+  if ('speechSynthesis' in window) {
+    speechSynthesis.addEventListener('voiceschanged', function () { voiceCache = null; });
+  }
+
+  function speak(text, handlers) {
+    handlers = handlers || {};
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 0.95;
+    u.pitch = 1.02;
+    var v = pickZhVoice();
+    if (v) u.voice = v;
+    u.onstart = function () { if (handlers.onStart) handlers.onStart(); };
+    u.onend = function () { if (handlers.onEnd) handlers.onEnd(); };
+    u.onerror = function () { if (handlers.onEnd) handlers.onEnd(); };
+    speechSynthesis.speak(u);
+    return u;
+  }
+
+  function stopAllVoice() {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (speaking && speaking.reset) speaking.reset();
+    if (speaking && speaking.audioEl) {
+      speaking.audioEl.pause();
+      speaking.audioEl.currentTime = 0;
+    }
+    speaking = null;
+  }
+
+  function initVoices() {
+    var list = $('#voiceList');
+    if (!list) return;
+    var voices = SITE.voices || [];
+    if (!voices.length) {
+      list.innerHTML = '<p class="empty">还没有语音，去 js/data.js 里加几条吧。</p>';
+      return;
+    }
+
+    voices.forEach(function (item, i) {
+      var card = document.createElement('article');
+      card.className = 'voice reveal';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'voice__play';
+      btn.setAttribute('aria-label', '播放：' + (item.title || '语音 ' + (i + 1)));
+      btn.innerHTML = '<span class="voice__icon" aria-hidden="true">▶</span>';
+
+      var body = document.createElement('div');
+      body.className = 'voice__body';
+
+      var head = document.createElement('div');
+      head.className = 'voice__head';
+
+      var title = document.createElement('h3');
+      title.className = 'voice__title';
+      title.textContent = item.title || '语音 ' + (i + 1);
+
+      var len = document.createElement('span');
+      len.className = 'voice__len';
+      len.textContent = item.audio ? (item.length || '录音') : '设备朗读';
+
+      head.appendChild(title);
+      head.appendChild(len);
+
+      var text = document.createElement('p');
+      text.className = 'voice__text';
+      text.textContent = item.text || '';
+
+      var wave = document.createElement('div');
+      wave.className = 'voice__wave';
+      wave.setAttribute('aria-hidden', 'true');
+      for (var b = 0; b < 26; b++) wave.appendChild(document.createElement('i'));
+
+      body.appendChild(head);
+      body.appendChild(text);
+      body.appendChild(wave);
+
+      card.appendChild(btn);
+      card.appendChild(body);
+      list.appendChild(card);
+
+      var audioEl = null;
+      function reset() {
+        card.classList.remove('is-playing');
+        btn.innerHTML = '<span class="voice__icon" aria-hidden="true">▶</span>';
+        btn.setAttribute('aria-label', '播放：' + (item.title || '语音 ' + (i + 1)));
+      }
+
+      btn.addEventListener('click', function () {
+        var wasPlaying = card.classList.contains('is-playing');
+        stopAllVoice();
+        if (wasPlaying) return;
+
+        card.classList.add('is-playing');
+        btn.innerHTML = '<span class="voice__icon" aria-hidden="true">❚❚</span>';
+        btn.setAttribute('aria-label', '停止播放');
+
+        if (item.audio) {
+          if (!audioEl) {
+            audioEl = new Audio(item.audio);
+            audioEl.addEventListener('ended', reset);
+          }
+          audioEl.currentTime = 0;
+          audioEl.play().catch(function () {
+            reset();
+            if (item.text) {
+              card.classList.add('is-playing');
+              btn.innerHTML = '<span class="voice__icon" aria-hidden="true">❚❚</span>';
+              speak(item.text, { onEnd: reset });
+            }
+          });
+          speaking = { audioEl: audioEl, reset: reset };
+          return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+          reset();
+          return;
+        }
+        speak(item.text, { onEnd: reset });
+        speaking = { reset: reset };
+      });
     });
   }
-  function draw() {
-    const previous = $('lightbox').open ? activeIndex : lastDraw;
-    let n = Math.floor(Math.random() * dates.length);
-    if (dates.length > 1 && previous >= 0) {
-      n = (previous + 1 + Math.floor(Math.random()*(dates.length-1))) % dates.length;
-    }
-    lastDraw = n;
-    openViewer(dates,n,$('pickDate'));
-  }
-  function openViewer(items,index,from) {
-    activeSet = items;
-    showFrame(index);
-    if ($('lightbox').open) return;
-    returnTo = from;
-    $('lightbox').showModal();
-    document.documentElement.classList.add('locked');
-  }
-  function showFrame(index) {
-    const isDate = activeSet === dates;
-    const length = activeSet.length;
-    activeIndex = (index + length) % length;
-    const item = activeSet[activeIndex];
-    $('lbImg').alt = item.alt || item.caption || '';
-    $('lbImg').src = item.src;
-    $('lbImg').parentElement.classList.toggle('snapshot', !isDate);
-    $('lbAgain').hidden = !isDate || length < 2;
-    $('lbNumber').hidden = isDate;
-    $('lbPrev').hidden = $('lbNext').hidden = length < 2;
-    text('lbType',isDate ? '下次见面  /  NO. ' + pad(activeIndex+1) : '我们的相册');
-    text('lbNumber', activeIndex+1 + ' / ' + length);
-    text('lbCap',item.caption || item.alt || '我们的相册');
-    text('lbNote',item.note);
-    $('lbNote').hidden = !item.note;
-    if ($('lightbox').open && !reduced()) $('lbImg').animate?.([{opacity:.3},{opacity:1}],{duration:220});
-  }
-  function initGallery() {
-    showSection('dates',dates.length);
-    renderCards($('dateGrid'),dates);
-    $('pickDate').onclick = draw;
-    $('pickDate').hidden = dates.length < 2;
-    const canPreview = local && !localView;
-    showSection('gallery',photos.length || canPreview);
-    renderCards($('galleryGrid'),photos);
-    $('previewPhoto').hidden = $('photoHint').hidden = !canPreview;
-    $('previewPhoto').onclick = () => $('photoPick').click();
-    $('photoPick').onchange = e => {
-      for (const file of e.target.files) {
-        if (file.type.startsWith('image/')) photos.push({src:URL.createObjectURL(file), caption:file.name.replace(/\.[^.]+$/, '')});
-      }
-      renderCards($('galleryGrid'),photos);
-      e.target.value = '';
+
+  /* ---------------------------------------------- 日记时间线 */
+  function formatDate(str) {
+    var d = parseDate(str);
+    if (!d) return { day: '', ym: String(str || '') };
+    return {
+      day: pad(d.getDate()),
+      ym: d.getFullYear() + '.' + pad(d.getMonth() + 1),
     };
-    const box = $('lightbox');
-    const step = dir => showFrame(activeIndex + dir);
-    $('lbPrev').onclick = () => step(-1);
-    $('lbNext').onclick = () => step(1);
-    $('lbAgain').onclick = draw;
-    $('lbClose').onclick = () => box.close();
-    box.onclick = e => { if (e.target === box) box.close(); };
-    box.onclose = () => {
-      document.documentElement.classList.remove('locked');
-      returnTo?.focus({preventScroll:true});
-    };
-    box.onkeydown = e => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1);
-      }
-    };
-    swipe(box,step);
   }
 
   function initDiary() {
-    const diary = (site.diary || []).slice().sort((a,b) => resolveDate(b) - resolveDate(a));
-    showSection('diary',diary.length);
-    diary.forEach((entry,i) => {
-      const d = resolveDate(entry);
-      const item = el('details','entry');
-      const head = el('summary');
-      const time = el('time','',d != null ? dotDate(d) : '');
-      if (d != null) time.dateTime = dateString(d);
-      head.append(time,el('span','',entry.title));
-      item.append(head,el('p','',entry.text));
-      item.open = i === 0;
-      $('diaryList').append(item);
+    var list = $('#diaryList');
+    if (!list) return;
+    var entries = (SITE.diary || []).map(function(d){return Object.assign({},d,{ date:d.date || SITE.us[d.key] });}).sort(function (a, b) {
+      return String(b.date).localeCompare(String(a.date));
     });
-  }
 
-  function initAbout() {
-    const facts = site.facts || [], stats = site.stats || [];
-    showSection('about',facts.length || stats.length);
-    for (const s of stats) {
-      const row = el('div','detail');
-      const name = el('div');
-      name.append(el('h3','',s.label), el('p','',s.note));
-      row.append(name,el('strong','',s.value));
-      $('statList').append(row);
+    if (!entries.length) {
+      list.innerHTML = '<p class="empty">还没有日记，去 js/data.js 里写第一篇吧。</p>';
+      return;
     }
-  }
-  function renderFacts(today) {
-    $('factList').replaceChildren();
-    for (const f of site.facts || []) {
-      let {value,unit,label,note} = f;
-      if (f.kind === 'birthday' || f.kind === 'birthDate') {
-        if (birthday == null) continue;
-        if (f.kind === 'birthday') {
-          const days = birthdayText(today);
-          value = days || '今天';
-          unit = days ? '天' : '';
-          if (!days) { label = '生日快乐'; note = '许个心愿吧'; }
-        } else { value = dotDate(birthday).slice(5); }
-      }
-      const fact = el('div','fact');
-      const number = el('strong','',value);
-      if (unit) number.append(el('small','',unit));
-      fact.append(number,el('span','',label),el('p','',note));
-      $('factList').append(fact);
-    }
-  }
-  function renderDays(today) {
-    text('todayDate', dotDate(today));
-    text('daysCount', met == null ? '—' : Math.max(0,(today-met)/DAY+1));
-    text('sinceDate',met == null ? '' : dotDate(met));
-    $('milestoneList').replaceChildren();
-    const countdown = site.countdown || {};
-    $('countdown').hidden = official == null;
-    if (official != null) {
-      const diff = (official-today)/DAY;
-      if (diff <= 0) {
-        text('cdDays',1-diff);
-        text('cdUnit','天');
-      }
-      $('extraLetter').hidden = diff > 0 || !site.extra?.body;
-      if (!$('extraLetter').hidden) {
-        text('extraTitle',site.extra.title || '还有几句想对你说');
-        text('extraBody',site.extra.body);
-      }
-      text('cdLabel', diff > 0 ? countdown.before : countdown.after);
-    }
-    for (const item of site.milestones || []) {
-      const d = resolveDate(item);
-      if (d == null) continue;
-      const node = el('li', d > today ? 'future' : '');
-      const time = el('time','',dotDate(d));
-      time.dateTime = dateString(d);
-      if (d === today) time.append(el('span','','今天'));
-      if (d > today) time.append(el('span','','约好了'));
-      node.append(time,el('h3','',item.title),el('p','',item.text));
-      $('milestoneList').append(node);
-    }
-    renderFacts(today);
-  }
-  let lastDay;
-  function clockTick() {
-    const now = chinaNow(), today = dayOf(now);
-    if (today !== lastDay) {
-      lastDay = today;
-      renderDays(today);
-      if (quotes.length) showQuote((today / DAY) % quotes.length);
-    }
-    if (official == null) return;
-    const seconds = Math.floor((now - today) / 1000);
-    const ahead = now < official;
-    const remaining = Math.ceil((official-now)/1000);
-    const t = ahead ? remaining % 86400 : seconds;
-    const hours = Math.floor(t/3600), minutes = Math.floor(t/60)%60, secs = t%60;
-    const hms = [hours,minutes,secs].map(pad).join(' : ');
-    if (ahead) {
-      const days = Math.floor(remaining/86400);
-      text('cdDays', days || hours || minutes || secs);
-      text('cdUnit', days ? '天' : hours ? '小时' : minutes ? '分钟' : '秒');
-      text('cdTime',days ? hms : hours ? pad(minutes)+' 分 '+pad(secs)+' 秒' : minutes ? pad(secs)+' 秒' : '见字如面');
-    } else {
-      text('cdTime', (today === official ? '从今天开始' : '今天已过') + '  ·  ' + hms);
-    }
-  }
-  function runClock() {
-    clearInterval(clockTimer);
-    clockTick();
-    if (!document.hidden) clockTimer = setInterval(clockTick,1000);
-  }
-  document.addEventListener('visibilitychange',() => {
-    if (document.hidden) clearInterval(clockTimer);
-    else if (!$('book').hidden) runClock();
-  });
 
-  // 朗读与录音共用播放状态，切换时停掉上一个，不能朗读时保留文字。
-  let playing = null;
-  const quotes = site.quotes || [];
-  let quoteIndex = 0;
-  function stopPlaying() {
-    if (!playing) return;
-    const old = playing;
-    playing = null;
-    clearTimeout(old.timeout);
-    old.btn.setAttribute('aria-pressed','false');
-    old.btn.setAttribute('aria-label',old.label);
-    if (old.btn === $('quoteSpeak')) text('quoteSpeakLabel','朗读');
-    else old.btn.replaceChildren(icon('play'));
-    if (old.audio) old.audio.pause();
-    else if (old.speech) window.speechSynthesis?.cancel();
-  }
-  function play(btn,item) {
-    const stop = playing?.btn === btn;
-    stopPlaying();
-    $('voiceStatus').hidden = true;
-    if (stop) return;
-    const token = {btn, label:btn.getAttribute('aria-label') || '朗读'};
-    playing = token;
-    btn.setAttribute('aria-pressed','true');
-    btn.setAttribute('aria-label','停止播放');
-    if (btn === $('quoteSpeak')) text('quoteSpeakLabel','停止');
-    else btn.replaceChildren(icon('stop'));
-    function end() { if (playing === token) stopPlaying(); }
-    function fail() {
-      if (playing !== token) return;
-      end();
-      text('voiceStatus',item.audio ? '暂时没能播放录音，先读读文字吧。' : '这台设备暂时无法朗读，先读读文字吧。');
-      $('voiceStatus').hidden = false;
-    }
-    try {
-      if (item.audio) {
-        const a = token.audio = new Audio(item.audio);
-        a.onended = end;
-        a.onerror = fail;
-        a.play().catch(fail);
-      } else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-        const speech = token.speech = new SpeechSynthesisUtterance(item.text);
-        speech.lang = 'zh-CN';
-        speech.rate = .93;
-        const chinese = window.speechSynthesis.getVoices().find(v => /^zh[-_]CN/i.test(v.lang));
-        if (chinese) speech.voice = chinese;
-        token.timeout = setTimeout(fail,6500);
-        speech.onstart = () => clearTimeout(token.timeout);
-        speech.onend = end;
-        speech.onerror = fail;
-        window.speechSynthesis.speak(speech);
-      } else fail();
-    } catch { fail(); }
-  }
-  function showQuote(index) {
-    if (playing?.btn === $('quoteSpeak')) stopPlaying();
-    quoteIndex = (index + quotes.length) % quotes.length;
-    text('quoteText',quotes[quoteIndex]);
-    text('quotePosition',pad(quoteIndex+1) + ' / ' + pad(quotes.length));
-  }
-  function initQuotes() {
-    showSection('quotes',quotes.length);
-    if (!quotes.length) return;
-    const step = dir => showQuote(quoteIndex + dir);
-    $('quotePrev').onclick = () => step(-1);
-    $('quoteNext').onclick = () => step(1);
-    $('quotePrev').hidden = $('quoteNext').hidden = quotes.length < 2;
-    $('quoteSpeak').onclick = () => play($('quoteSpeak'),{text:quotes[quoteIndex]});
-    $('quoteCard').onkeydown = e => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
-      }
-    };
-    swipe($('quoteCard'),step);
-  }
-  function initVoices() {
-    const voices = site.voices || [];
-    showSection('voice',voices.length);
-    document.querySelector('.voice-band').hidden = !voices.length && !quotes.length;
-    for (const item of voices) {
-      const row = el('article','voice');
-      const btn = button('round');
-      btn.append(icon('play'));
-      btn.setAttribute('aria-label','播放' + item.title);
-      btn.onclick = () => play(btn,item);
-      const body = el('div');
-      const heading = el('h3','',item.title);
-      heading.append(el('small','',item.audio ? (item.length || '录音') : '设备朗读'));
-      body.append(heading,el('p','',item.text));
-      row.append(btn,body);
-      $('voiceList').append(row);
-    }
-  }
-  window.addEventListener('pagehide', stopPlaying);
+    entries.forEach(function (entry, i) {
+      var d = formatDate(entry.date);
+      var article = document.createElement('article');
+      article.className = 'entry reveal';
 
-  function initScratch() {
-    showSection('scratch',site.scratch?.length);
-    (site.scratch || []).forEach((message, i) => {
-      const ticket = el('article','ticket');
-      const head = el('div','ticket-head');
-      const no = pad(i+1);
-      head.append(el('span','','双人票'),icon('heart'),el('span','','Nº ' + no));
-      const panel = el('div','scratch-area');
-      const answer = el('p','', message);
-      answer.setAttribute('aria-hidden','true');
-      const canvas = el('canvas');
-      canvas.setAttribute('aria-hidden','true');
-      const reveal = button('reveal','揭开第 ' + (i+1) + ' 张');
-      const label = el('span','redeem','随时有效');
-      label.hidden = true;
-      panel.append(answer,canvas);
-      ticket.append(head,panel,reveal,label);
-      $('scratchGrid').append(ticket);
-      let down = false, finished = false, observer;
-      const ctx = canvas.getContext('2d',{willReadFrequently:true});
-      function finish() {
-        if (finished) return;
-        finished = true;
-        observer?.disconnect();
-        ticket.classList.add('revealed');
-        answer.removeAttribute('aria-hidden');
-        answer.setAttribute('role','status');
-        answer.tabIndex = -1;
-        if (document.activeElement === reveal) answer.focus({preventScroll:true});
-        reveal.hidden = true;
-        label.hidden = false;
+      var aside = document.createElement('div');
+      aside.className = 'entry__date';
+      aside.innerHTML = '<span class="entry__day">' + d.day + '</span><span class="entry__ym">' + d.ym + '</span>';
+
+      var body = document.createElement('div');
+      body.className = 'entry__body';
+
+      var h3 = document.createElement('h3');
+      h3.className = 'entry__heading';
+
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'entry__toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+
+      var label = document.createElement('span');
+      label.className = 'entry__title';
+      label.textContent = entry.title || '无题';
+
+      var chev = document.createElement('span');
+      chev.className = 'entry__chev';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.textContent = '＋';
+
+      toggle.appendChild(label);
+      toggle.appendChild(chev);
+      h3.appendChild(toggle);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'entry__wrap';
+
+      var inner = document.createElement('div');
+      inner.className = 'entry__inner';
+
+      var p = document.createElement('p');
+      p.className = 'entry__text';
+      p.textContent = entry.text || '';
+
+      inner.appendChild(p);
+      wrap.appendChild(inner);
+
+      body.appendChild(h3);
+      body.appendChild(wrap);
+      article.appendChild(aside);
+      article.appendChild(body);
+      list.appendChild(article);
+
+      function setOpen(open) {
+        article.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        chev.textContent = open ? '－' : '＋';
       }
-      reveal.onclick = finish;
-      if (!ctx) { finish(); return; }
-      function paint() {
-        if (finished || !canvas.offsetWidth) return;
-        const w = canvas.offsetWidth, h = canvas.offsetHeight;
-        if (canvas.width === w*2 && canvas.height === h*2) return;
-        canvas.width = w*2;
-        canvas.height = h*2;
-        ctx.scale(2,2);
-        ctx.fillStyle = ['#9e4239','#2f5773','#457162'][i%3];
-        ctx.fillRect(0,0,w,h);
-        ctx.fillStyle = '#fff5e430';
-        for (let x=0; x<w; x+=14) for (let y=0; y<h; y+=14) {
-          ctx.beginPath(); ctx.arc(x+(y%28 ? 10 : 3),y+5,1.25,0,Math.PI*2); ctx.fill();
-        }
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '22px Ink, KaiTi, serif';
-        ctx.fillStyle = '#fff5dc';
-        ctx.fillText('刮 一 刮', w/2,h/2);
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.lineCap = ctx.lineJoin = 'round';
-        ctx.lineWidth = Math.min(h*.46,52);
-      }
-      paint();
-      document.fonts?.ready.then(() => {
-        if (!down && !finished && !canvas.dataset.started) {canvas.width = 1; paint();}
+
+      toggle.addEventListener('click', function () {
+        setOpen(!article.classList.contains('is-open'));
       });
-      if (window.ResizeObserver) {
-        observer = new ResizeObserver(paint);
-        observer.observe(canvas);
-      }
-      const pos = e => {
-        const r = canvas.getBoundingClientRect();
-        return [e.clientX-r.left,e.clientY-r.top];
-      };
-      let last, lastCheck = 0;
-      function check() {
-        const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data;
-        let erased = 0;
-        for (let j=3;j<pixels.length;j+=68) if (pixels[j] < 64) erased++;
-        if (erased*68 > pixels.length*.35) finish();
-      }
-      function erase(e) {
-        if (!down || finished) return;
-        const point = pos(e);
-        ctx.beginPath();
-        ctx.moveTo(...last);
-        ctx.lineTo(...point);
-        ctx.stroke();
-        last = point;
-        if (e.timeStamp - lastCheck > 160) {check(); lastCheck = e.timeStamp;}
-      }
-      canvas.onpointerdown = e => {
-        if (finished || !e.isPrimary) return;
-        down = true;
-        canvas.dataset.started = '1';
-        canvas.setPointerCapture?.(e.pointerId);
-        last=pos(e);
-        erase(e);
-      };
-      canvas.onpointermove = erase;
-      canvas.onpointercancel = canvas.onpointerup = canvas.onlostpointercapture = () => {
-        if (down && !finished) check();
-        down = false;
-      };
+
+      if (i === 0) setOpen(true);
     });
   }
 
-  function initHeart() {
-    text('hiddenLine',site.hiddenLine);
-    $('footerHeart').hidden = $('tapHint').hidden = !site.hiddenLine;
-    let taps = 0;
-    $('footerHeart').onclick = () => {
-      taps++;
-      if (!reduced()) $('footerHeart').animate?.([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:310});
-      if (taps < 3) text('tapHint',taps === 1 ? '再点两下' : '还有一下');
-      else {
-        $('hiddenLine').hidden = false;
-        $('tapHint').hidden = true;
-        $('footerHeart').setAttribute('aria-label','最后一句已经拆开');
-      }
-    };
+  /* ---------------------------------------------- 滚动显现 */
+  function initReveal() {
+    var items = $$('.reveal');
+    if (!items.length) return;
+
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('is-visible'); });
+      return;
+    }
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    items.forEach(function (el) { io.observe(el); });
   }
-  initGate();
+
+  /* ---------------------------------------------- 页脚彩蛋：点三下心 */
+  function initEasterEgg() {
+    var heart = $('#footerHeart');
+    var line = $('#hiddenLine');
+    if (!heart || !line || !SITE.hiddenLine) return;
+
+    line.textContent = SITE.hiddenLine;
+    var taps = 0;
+    var revealed = false;
+
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      line.hidden = false;
+      heart.setAttribute('aria-label', '送给你的话');
+    }
+
+    heart.addEventListener('click', function () {
+      taps += 1;
+      heart.classList.add('is-tapped');
+      window.setTimeout(function () { heart.classList.remove('is-tapped'); }, 260);
+      if (taps >= 3) reveal();
+      $('.footer__note').textContent = taps === 1 ? '再点两下。' : taps === 2 ? '还有一下。' : '写到这里，又想你了。';
+    });
+
+    heart.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        heart.click();
+      }
+    });
+  }
+
+  /* ---------------------------------------------- 口令门 */
+  function initGate(onPass) {
+    var gate = $('#gate');
+    if (!gate) { onPass(); return; }
+
+    var riddle = SITE.riddle || null;
+    var raw = (riddle && riddle.answer) ? riddle.answer : SITE.passcode;
+    if (typeof raw === 'string') raw = raw ? [raw] : [];
+    var passes = (Array.isArray(raw) ? raw : [])
+      .map(function (p) { return normalizePass(p); })
+      .filter(Boolean);
+
+    if (!passes.length) {
+      gate.remove();
+      onPass();
+      return;
+    }
+
+    /* 门上是上句，她要对下句 */
+    if (riddle && riddle.ask) {
+      var askEl = $('#gateAsk');
+      var askLabel = $('#gateLabel');
+      var askSub = $('#gateSub');
+      if (askEl) {
+        askEl.textContent = riddle.ask;
+        askEl.hidden = false;
+      }
+      if (askLabel) askLabel.textContent = '对下句';
+      if (askSub) askSub.textContent = '对上下句，才打得开。';
+    }
+
+    var hint = $('#gateHint');
+    if (hint && SITE.gateHint) hint.textContent = SITE.gateHint;
+
+    /* 预演入口只在本机使用。 */
+    if (local && (location.search === '?edit' || preview === 'official')) {
+      $('.gallery__foot').hidden = preview === 'official';
+      gate.remove();
+      onPass();
+      return;
+    }
+
+    var STORE_KEY = 'letter-classic-once';
+    var remembered = false;
+    try { remembered = sessionStorage.getItem(STORE_KEY) === '1'; } catch (e) { remembered = false; }
+
+    if (!local && remembered) {
+      gate.remove();
+      onPass();
+      return;
+    }
+
+    document.body.classList.add('is-gated');
+    document.querySelectorAll('header,main,footer').forEach(function(n){ n.inert = true; });
+
+    var form = $('#gateForm');
+    var input = $('#gateInput');
+    var error = $('#gateError');
+
+    function unlock() {
+      if (gate.classList.contains('is-open')) return;
+      try { if (!local) sessionStorage.setItem(STORE_KEY, '1'); } catch (e) { /* 无痕模式下可能被拒 */ }
+      if (input) input.blur();
+      document.body.classList.remove('is-gated');
+      window.scrollTo({top:0,behavior:'instant'});
+      document.querySelectorAll('header,main,footer').forEach(function(n){ n.inert = false; });
+      gate.classList.add('is-open');
+      window.setTimeout(function () {
+        if (gate.parentNode) gate.parentNode.removeChild(gate);
+      }, 380);
+      onPass();
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var value = input ? String(input.value || '').trim() : '';
+
+        if (!value) {
+          if(error) error.textContent = '先写下我们的下一句吧。';
+          if (input) input.focus();
+          return;
+        }
+
+        if (passes.indexOf(normalizePass(value)) !== -1) {
+          unlock();
+          return;
+        }
+
+        if (error) error.textContent = (riddle && riddle.ask) ? '对不上，再想想。' : '口令不对，再想想？';
+        gate.classList.remove('is-shake');
+        void gate.offsetWidth;
+        gate.classList.add('is-shake');
+        if (input) input.select();
+      });
+    }
+
+    if (input) {
+      input.addEventListener('input', function () {
+        if (error && error.textContent) error.textContent = '';
+      });
+      if (matchMedia('(pointer:fine)').matches) input.focus({preventScroll:true});
+    }
+  }
+
+  /* ---------------------------------------------- 我们的日子 */
+  function initMilestones() {
+    var list = $('#milestoneList');
+    if (!list) return;
+    list.replaceChildren();
+    var items = SITE.milestones || [];
+    if (!items.length) {
+      list.remove();
+      return;
+    }
+
+    var today = localDay();
+
+    items.forEach(function (m) {
+      var d = parseDate(m.date || SITE.us[m.key]);
+      if (!d) return;
+
+      var past = d <= today;
+      var li = document.createElement('li');
+      li.className = 'milestone' + (past ? '' : ' milestone--future');
+
+      var date = document.createElement('p');
+      date.className = 'milestone__date';
+      date.textContent = fmtDate(d);
+
+      var title = document.createElement('h3');
+      title.className = 'milestone__title';
+      title.textContent = m.title || '';
+
+      var text = document.createElement('p');
+      text.className = 'milestone__text';
+      text.textContent = m.text || '';
+
+      li.appendChild(date);
+      li.appendChild(title);
+      li.appendChild(text);
+
+      if (!past) {
+        var tag = document.createElement('span');
+        tag.className = 'milestone__tag';
+        tag.textContent = '还有 ' + dayDiff(today, d) + ' 天';
+        li.appendChild(tag);
+      }
+
+      list.appendChild(li);
+    });
+  }
+
+  /* 实时倒数，跨过目标日自动变成"已经在一起" */
+  function swipe(node,run) {
+    var start;
+    node.addEventListener('touchstart',function(e){start = e.touches.length===1 ? e.touches[0] : null;},{passive:true});
+    node.addEventListener('touchend',function(e){
+      if(!start || e.touches.length) return;
+      var dx=e.changedTouches[0].clientX-start.clientX;
+      var dy=e.changedTouches[0].clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.6) run(dx>0 ? -1 : 1);
+    },{passive:true});
+  }
+
+  function initCountdown(){
+    var day = localDay().getTime();
+    var official = parseDate(SITE.us.official);
+    var box = $('#postscript');
+    var cfg = SITE.countdown || {};
+    function frame() {
+      var now = cardTime();
+      var today = localDay(now);
+      if (day !== today.getTime()) {
+        day = today.getTime();
+        initHero();
+        initMilestones();
+        initFacts();
+      }
+      if(!official) return;
+      var delta = dayDiff(today,official);
+      var seconds = Math.floor(((now+28800000)%86400000)/1000);
+      var s = delta > 0 ? 86400 - seconds : seconds;
+      var hms = [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':');
+      $('#cdDays').textContent = delta > 0 ? delta : 1-delta;
+      $('#cdLabel').textContent = delta > 0 ? cfg.before : cfg.after;
+      $('#cdTime').textContent = delta > 0 ? '今天还剩 ' + hms : (delta===0 ? '从今天开始，' : '今天已经过了 ') + hms;
+      if(box && SITE.extra) {
+        var open = delta<=0;
+        if (open && box.hidden) {
+          $('summary',box).textContent=SITE.extra.title;
+          $('p',box).textContent=SITE.extra.text;
+        }
+        box.hidden=!open;
+      }
+    }
+    frame();
+    window.setInterval(frame,1000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden)frame(); });
+  }
+
+
+  function birthdayInfo(birthStr) {
+    var b = parseDate(birthStr);
+    if (!b) return null;
+    var today = localDay();
+    var next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+    if (next < today) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+    return { days: dayDiff(today, next) };
+  }
+
+  function initFacts() {
+    var list = $('#factList');
+    if (!list) return;
+
+    list.replaceChildren();
+    var items = SITE.facts || [];
+    if (!items.length) {
+      list.remove();
+      return;
+    }
+
+    items.forEach(function (f) {
+      var card = document.createElement('div');
+      card.className = 'fact';
+
+      var value = document.createElement('p');
+      value.className = 'fact__value';
+
+      if(f.kind === 'birthDate'){ value.textContent = SITE.us.herBirthday.slice(-5).replace('-','.'); } else if (f.kind === 'birthday') {
+        var info = birthdayInfo((SITE.us || {}).herBirthday);
+        if (!info) return;
+        value.textContent = info.days === 0 ? '今天' : String(info.days);
+        if (info.days > 0) {
+          var unit = document.createElement('span');
+          unit.className = 'fact__unit';
+          unit.textContent = '天';
+          value.appendChild(unit);
+        }
+      } else {
+        value.textContent = f.value || '';
+        if (f.unit) {
+          var u = document.createElement('span');
+          u.className = 'fact__unit';
+          u.textContent = f.unit;
+          value.appendChild(u);
+        }
+      }
+
+      var label = document.createElement('p');
+      label.className = 'fact__label';
+      label.textContent = f.label || '';
+
+      card.appendChild(value);
+      card.appendChild(label);
+
+      if (f.note) {
+        var note = document.createElement('p');
+        note.className = 'fact__note';
+        note.textContent = f.note;
+        card.appendChild(note);
+      }
+
+      list.appendChild(card);
+    });
+  }
+
+  /* ---------------------------------------------- 关于你 */
+  function initStats() {
+    var list = $('#statList');
+    if (!list) return;
+    var items = SITE.stats || [];
+
+    items.forEach(function (s) {
+      var row = document.createElement('div');
+      row.className = 'stat';
+
+      var left = document.createElement('div');
+      left.className = 'stat__main';
+
+      var label = document.createElement('p');
+      label.className = 'stat__label';
+      label.textContent = s.label || '';
+      left.appendChild(label);
+
+      if (s.note) {
+        var note = document.createElement('p');
+        note.className = 'stat__note';
+        note.textContent = s.note;
+        left.appendChild(note);
+      }
+
+      var value = document.createElement('span');
+      value.className = 'stat__value';
+      value.textContent = s.value || '';
+
+      row.appendChild(left);
+      row.appendChild(value);
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------------------------------------------- 刮刮卡 */
+  function initScratch() {
+    var grid = $('#scratchGrid');
+    if (!grid) return;
+    var cards = SITE.scratch || [];
+    if (!cards.length) {
+      grid.remove();
+      return;
+    }
+
+    cards.forEach(function (text, i) {
+      var figure = document.createElement('figure');
+      figure.className = 'scratch-card';
+
+      var paper = document.createElement('div');
+      paper.className = 'scratch-card__paper';
+      paper.textContent = text;
+
+      var canvas = document.createElement('canvas');
+      canvas.className = 'scratch-card__cover';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-hidden','true'); paper.setAttribute('aria-hidden','true');
+
+      var cap = document.createElement('figcaption');
+      cap.className = 'scratch-card__cap';
+      var key = document.createElement('button'); key.textContent='点开第 '+(i+1)+' 张'; key.type='button'; cap.append(key);
+
+      figure.appendChild(paper);
+      figure.appendChild(canvas);
+      figure.appendChild(cap);
+      grid.appendChild(figure);
+
+      mountScratch(figure, canvas);
+    });
+  }
+
+  function mountScratch(card, canvas) {
+    var ctx = canvas.getContext('2d');
+
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var drawing = false;
+    var lastCheck = 0;
+    var done = false;
+
+    function paint() {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var w = rect.width;
+      var h = rect.height;
+
+      var g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#dbc9c4');
+      g.addColorStop(0.5, '#c8b2ac');
+      g.addColorStop(1, '#ac928c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1;
+      for (var x = -h; x < w + h; x += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + h, h);
+        ctx.stroke();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var fs = Math.max(13, Math.min(22, w * 0.052));
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.font = '500 ' + fs + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('刮开我', w / 2, h / 2 - fs * 0.75);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.font = Math.round(fs * 0.7) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('S C R A T C H', w / 2, h / 2 + fs * 0.95);
+    }
+
+    function erase(x, y) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x, y, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function point(e) {
+      var rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function cleared() {
+      try {
+        var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        var total = 0;
+        var clear = 0;
+        for (var i = 3; i < data.length; i += 4 * 16) {
+          total += 1;
+          if (data[i] < 32) clear += 1;
+        }
+        return total ? clear / total : 0;
+      } catch (err) {
+        return 0;
+      }
+    }
+
+    function finish() {
+      if (done) return;
+      done = true;
+      card.classList.add('is-done');
+      $('.scratch-card__paper',card).removeAttribute('aria-hidden');
+      $('.scratch-card__cap',card).textContent='随时有效';
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (done) return;
+      drawing = true;
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      }
+      var p = point(e);
+      erase(p.x, p.y);
+      e.preventDefault();
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing || done) return;
+      var p = point(e);
+      erase(p.x, p.y);
+      var now = Date.now();
+      if (now - lastCheck > 180) {
+        lastCheck = now;
+        if (cleared() > 0.5) finish();
+      }
+      e.preventDefault();
+    });
+
+    function stop() { drawing = false; }
+
+    canvas.addEventListener('pointerup', function () {
+      stop();
+      if (!done && cleared() > 0.45) finish();
+    });
+    canvas.addEventListener('pointercancel', stop);
+    canvas.addEventListener('pointerleave', stop);
+
+    $('.scratch-card__cap button',card).onclick=finish;
+    if(!ctx){finish();return;}
+    paint();
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!done && !drawing && canvas.offsetWidth && (canvas.width !== Math.round(canvas.offsetWidth*dpr) || canvas.height !== Math.round(canvas.offsetHeight*dpr))) paint(); }).observe(canvas);
+  }
+
+  /* ---------------------------------------------- 启动 */
+  function boot() {
+    initHero();
+    renderGallery();
+    initPhotoPick();
+    initLightbox();
+    initQuotes();
+    initVoices();
+    initDiary();
+    initMilestones();
+    initCountdown();
+    initFacts();
+    initStats();
+    initScratch();
+    initReveal();
+    initEasterEgg();
+  }
+
+  function start() {
+    if (SITE.her && SITE.her.name) {
+      $('.hero__eyebrow').textContent = 'For ' + SITE.her.name;
+      $('.footer__line').textContent = '写给我的女孩 · ' + SITE.her.name;
+    }
+    initGate(boot);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
 })();

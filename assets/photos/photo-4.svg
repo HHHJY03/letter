@@ -20,13 +20,10 @@
   <rect width="800" height="960" fill="url(#bg4)"/>
   <circle cx="224.00000000000003" cy="230.39999999999998" r="176" fill="url(#glow4)" filter="url(#soft4)"/>
   <circle cx="608" cy="652.8000000000001" r="240" fill="url(#glow4)" filter="url(#soft4)" opacity="0.7"/>
-  <g transform="translate(0 -20)">
-    <path d="M400 630 C296 546 206 474 206 382 C206 316 259 268 321 268 C360 268 386 291 400 314 C414 291 440 268 479 268 C541 268 594 316 594 382 C594 474 504 546 400 630 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.5"/>
-    <path d="M400 630 C296 546 206 474 206 382 C206 316 259 268 321 268 C360 268 386 291 400 314 C414 291 440 268 479 268 C541 268 594 316 594 382 C594 474 504 546 400 630 Z" fill="#FFFFFF" fill-opacity="0.06"/>
-  </g>
+<g transform="translate(28 72) scale(3.1)" fill="none" stroke="#fff9ef" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".91"><g transform="rotate(-18 130 102)"><path d="M52 57h135v21a10 10 0 0 0 0 20v19H52V98a10 10 0 0 0 0-20Zm35 1v58" /><path d="M110 75h48m-48 12h27" stroke-width="2.2"/></g><g transform="rotate(9 120 140)"><path d="M46 111h148v20a10 10 0 0 0 0 20v19H46v-19a10 10 0 0 0 0-20z" fill="#849886" fill-opacity=".85"/><path d="M151 111v58" stroke-dasharray="4 5"/><path d="M102 156c-42-26-8-36 0-21 12-19 38-4 0 21Z" fill="#fff" fill-opacity=".22"/></g><path stroke-width="1.9" d="M34 64q9-1 9-13 1 11 10 13-9 1-10 13 0-11-9-13M185 39q7-1 8-11 0 9 8 11-8 1-8 11-1-9-8-11M205 196q9-2 9-14 1 12 11 14-10 1-11 13 0-12-9-13"/></g>
   <rect width="800" height="960" filter="url(#grain4)" opacity="0.07"/>
   <g font-family="Segoe UI, PingFang SC, sans-serif" fill="#FFFFFF">
-    <text x="52" y="856" font-size="21" letter-spacing="6" opacity="0.85">OUR PHOTO / 04</text>
-    <text x="52" y="894" font-size="19" opacity="0.7">把这张换成你们的照片</text>
+    <text x="52" y="856" font-size="21" letter-spacing="6" opacity="0.85">NO. 04</text>
+    <text x="52" y="894" font-size="21" opacity=".9" letter-spacing="4">FOR TWO</text>
   </g>
 </svg>

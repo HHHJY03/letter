@@ -20,13 +20,10 @@
   <rect width="800" height="1120" fill="url(#bg3)"/>
   <circle cx="224.00000000000003" cy="268.8" r="176" fill="url(#glow3)" filter="url(#soft3)"/>
   <circle cx="608" cy="761.6" r="240" fill="url(#glow3)" filter="url(#soft3)" opacity="0.7"/>
-  <g transform="translate(0 60)">
-    <path d="M400 630 C296 546 206 474 206 382 C206 316 259 268 321 268 C360 268 386 291 400 314 C414 291 440 268 479 268 C541 268 594 316 594 382 C594 474 504 546 400 630 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.5"/>
-    <path d="M400 630 C296 546 206 474 206 382 C206 316 259 268 321 268 C360 268 386 291 400 314 C414 291 440 268 479 268 C541 268 594 316 594 382 C594 474 504 546 400 630 Z" fill="#FFFFFF" fill-opacity="0.06"/>
-  </g>
+<g transform="translate(28 152) scale(3.1)" fill="none" stroke="#fff9ef" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".91"><g transform="rotate(-10 120 129)"><rect x="49" y="84" width="142" height="91" rx="6"/><path d="m52 87 67 51 68-51m-132 84 48-46m82 46-49-46"/><path d="M120 146q-26-15-16-24 7-6 16 5 6-10 15-6 13 7-15 25" fill="#fff" fill-opacity=".45"/></g><path d="M99 65q7-9 19-3M88 53q16-15 39-7M76 40q23-22 55-13"/><path stroke-width="1.9" d="M34 64q9-1 9-13 1 11 10 13-9 1-10 13 0-11-9-13M185 39q7-1 8-11 0 9 8 11-8 1-8 11-1-9-8-11M205 196q9-2 9-14 1 12 11 14-10 1-11 13 0-12-9-13"/></g>
   <rect width="800" height="1120" filter="url(#grain3)" opacity="0.07"/>
   <g font-family="Segoe UI, PingFang SC, sans-serif" fill="#FFFFFF">
-    <text x="52" y="1016" font-size="21" letter-spacing="6" opacity="0.85">OUR PHOTO / 03</text>
-    <text x="52" y="1054" font-size="19" opacity="0.7">把这张换成你们的照片</text>
+    <text x="52" y="1016" font-size="21" letter-spacing="6" opacity="0.85">NO. 03</text>
+    <text x="52" y="1054" font-size="21" opacity=".9" letter-spacing="4">28 DEC</text>
   </g>
 </svg>
