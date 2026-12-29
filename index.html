@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#fbf5ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c0566b' d='M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css?v=classic1229">
+<link rel="stylesheet" href="css/album.css?v=pair1">
 </head>
 <body>
 
@@ -75,6 +76,82 @@
     </div>
 
     <div class="gallery" id="galleryGrid"></div>
+
+    <div id="album" class="album" hidden>
+      <div class="album-head">
+        <svg class="album-emblem" aria-hidden="true" width="68" height="64" viewBox="0 0 68 64" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="rotate(-13 25 31)"><rect fill="var(--paper)" x="6" y="7" width="37" height="47" rx="2"/><rect fill="var(--rose-wash)" x="10" y="11" width="29" height="32" rx="1"/><path d="m10 36 11-13 10 12"/><circle cx="29" cy="19" r="3"/></g>
+          <g transform="rotate(10 41 36)"><rect fill="var(--card)" x="24" y="12" width="37" height="46" rx="2"/><rect fill="var(--rose-wash)" x="28" y="16" width="29" height="31" rx="1"/><path d="M42 39c-16-10-4-18 0-11 6-7 15 2 0 11Z"/><path d="M38 52h9"/></g>
+        </svg>
+        <div class="album-heading">
+          <h3>双人相册</h3>
+          <p id="albumHint">把我们拍进同一张照片里。</p>
+        </div>
+        <button type="button" id="albumOpen" class="al-btn" aria-expanded="false" aria-controls="albumPanel">打开相册</button>
+      </div>
+      <div id="albumPanel" hidden>
+        <form id="albumLogin" autocomplete="off">
+          <label for="albumCode">相册专属码</label>
+          <p class="album-sub" id="albumGuide">扫自己的相册二维码，或在这里粘贴专属码。</p>
+          <input type="password" id="albumCode" maxlength="60" required autocomplete="off" inputmode="text" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="输入专属码" aria-describedby="albumGuide">
+          <label class="album-check"><input type="checkbox" id="albumSave">在我的设备上记住我</label>
+          <button type="submit" id="albumEnter" class="al-btn primary">进入相册</button>
+        </form>
+        <div id="albumContent" hidden>
+          <div class="al-bar">
+            <button type="button" id="albumAdd" class="al-btn primary"><span aria-hidden="true">＋</span> 上传照片</button>
+            <button type="button" id="albumSync" class="al-text">刷新</button>
+            <button type="button" id="albumLock" class="al-text">退出相册</button>
+          </div>
+          <input type="file" id="albumInput" multiple accept="image/*,.heic,.heif" hidden>
+          <p class="album-sub" id="albumEmpty" hidden>第一张，想留给哪一天？</p>
+          <div id="albumGrid"></div>
+          <button type="button" id="albumMore" class="al-btn" hidden>看更早的照片</button>
+        </div>
+        <p id="albumStatus" class="al-message" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <dialog id="albumCompose" class="al-sheet" aria-labelledby="composeTitle">
+      <form id="albumUpload">
+        <div class="al-bar"><h3 id="composeTitle">放进相册</h3>
+          <button id="composeClose" class="al-close" type="button" aria-label="取消上传">×</button>
+        </div>
+        <div id="albumDrafts" aria-label="待上传的照片"></div>
+        <label for="albumDate">照片日期</label>
+        <input id="albumDate" required type="date" min="1900-01-01" max="2100-12-31">
+        <label for="albumText">想记住的事 <span class="album-sub">（选填）</span></label>
+        <textarea maxlength="120" rows="2" id="albumText" placeholder="那天，我们一起……"></textarea>
+        <p class="album-sub" id="composeHelp">分享压缩后的照片，原图保留在手机里。</p>
+        <p class="al-message" id="composeStatus" role="status" aria-live="polite"></p>
+        <button id="composeSend" type="submit" class="al-btn primary">上传</button>
+      </form>
+    </dialog>
+
+    <dialog id="albumViewer" class="al-sheet al-view" aria-labelledby="viewerTitle">
+      <div class="al-bar"><h3 id="viewerTitle">双人相册</h3>
+        <button id="viewerClose" type="button" class="al-close" aria-label="关闭照片">×</button>
+      </div>
+      <div class="al-frame"><img id="albumFull" alt="相册照片"></div>
+      <p id="viewerNote"></p>
+      <div class="al-bar al-nav">
+        <button type="button" class="al-text" id="viewerPrev">上一张</button>
+        <span id="viewerCount"></span>
+        <button type="button" class="al-text" id="viewerNext">下一张</button>
+      </div>
+      <p class="al-message" id="viewerStatus" role="status"></p>
+      <div class="al-bar" id="viewerActions">
+        <a id="viewerDownload" class="al-btn" download hidden>保存照片</a>
+        <button type="button" class="al-text" id="viewerDelete" hidden>删除照片</button>
+      </div>
+      <div id="viewerConfirm" hidden>
+        <p>确定删除这张照片？两个人的相册都会移除，无法恢复。</p>
+        <div class="al-bar">
+          <button id="deleteCancel" class="al-btn" type="button">保留</button>
+          <button id="deleteNow" class="al-btn primary" type="button">确认删除</button>
+        </div>
+      </div>
+    </dialog>
 
     <div class="gallery__foot reveal" hidden>
       <label class="ghost-btn" for="photoPick">
@@ -190,6 +267,7 @@
 </div>
 
 <script src="js/data.js?v=classic1229"></script>
-<script src="js/app.js?v=classic1229"></script>
+<script src="js/album.js?v=pair1"></script>
+<script src="js/app.js?v=pair1"></script>
 </body>
 </html>

@@ -1122,6 +1122,7 @@
     initScratch();
     initReveal();
     initEasterEgg();
+    document.dispatchEvent(new Event('letter-opened'));
   }
 
   function start() {
