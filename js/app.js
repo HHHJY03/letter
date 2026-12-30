@@ -50,7 +50,9 @@
     return String(s == null ? '' : s).normalize('NFKC').replace(/[\s，。,.！!？?、~～]+/g,'').toLowerCase();
   }
 
+  var heroGeneration = 0;
   function initHero() {
+    var generation = ++heroGeneration;
     var us = SITE.us || {};
     var met = parseDate(us.met);
     var official = parseDate(us.official);
@@ -105,12 +107,12 @@
     var t0 = null;
     var settled = false;
     function settle() {
-      if (settled) return;
+      if (settled || generation !== heroGeneration) return;
       settled = true;
       daysEl.textContent = String(known);
     }
     function tick(ts) {
-      if (settled) return;
+      if (settled || generation !== heroGeneration) return;
       if (t0 === null) t0 = ts;
       var p = Math.min(1, (ts - t0) / duration);
       var eased = 1 - Math.pow(1 - p, 3);
@@ -195,76 +197,103 @@
     });
   }
 
-  function openLightbox(index, trigger) {
-    var box = $('#lightbox');
-    if (!box || !photos.length) return;
+  function showCard(index) {
     lbIndex = (index + photos.length) % photos.length;
-    lbTrigger = trigger || null;
-
-    var img = $('#lbImg');
-    var cap = $('#lbCap');
-    var photo = photos[lbIndex];
-    if (!img) return;
-
-    img.classList.remove('is-loaded');
-    img.src = photo.src;
-    img.alt = photo.alt || photo.caption || '';
-    if (img.complete) img.classList.add('is-loaded');
-    else img.onload = function () { img.classList.add('is-loaded'); };
-
-    $('#memory').textContent = photo.note || '';
-    if (cap) cap.textContent = (photo.caption || '') + (photos.length > 1 ? '　' + (lbIndex + 1) + ' / ' + photos.length : '');
-
-    box.hidden = false;
-    document.body.classList.add('is-locked');
-    var close = $('#lbClose');
-    if (close) close.focus();
+    var item = photos[lbIndex], image = $('#lbImg');
+    image.classList.remove('is-loaded');
+    image.onload = function () { image.classList.add('is-loaded'); };
+    image.alt = item.alt || item.caption || '';
+    image.src = item.src;
+    if (image.complete) image.classList.add('is-loaded');
+    $('#lbCap').textContent = item.caption || '';
+    $('#memory').textContent = item.note || '';
+    $('#lbCount').textContent = pad(lbIndex + 1) + ' / ' + pad(photos.length);
+    $('#lightbox').scrollTop = 0;
   }
 
-  function closeLightbox() {
-    var box = $('#lightbox');
-    if (!box || box.hidden) return;
-    box.hidden = true;
-    document.body.classList.remove('is-locked');
-    if (lbTrigger && document.contains(lbTrigger)) lbTrigger.focus({preventScroll:true});
-  }
-
-  function stepLightbox(dir) {
+  function openLightbox(index, trigger) {
     if (!photos.length) return;
-    lbIndex = (lbIndex + dir + photos.length) % photos.length;
-    var img = $('#lbImg');
-    var cap = $('#lbCap');
-    var photo = photos[lbIndex];
-    if (!img) return;
-    img.classList.remove('is-loaded');
-    img.src = photo.src;
-    img.alt = photo.alt || photo.caption || '';
-    if (img.complete) img.classList.add('is-loaded');
-    else img.onload = function () { img.classList.add('is-loaded'); };
-    $('#memory').textContent = photo.note || '';
-    if (cap) cap.textContent = (photo.caption || '') + (photos.length > 1 ? '　' + (lbIndex + 1) + ' / ' + photos.length : '');
+    var box = $('#lightbox');
+    lbTrigger = trigger;
+    showCard(index);
+    box.hidden = false;
+    box.showModal();
   }
 
   function initLightbox() {
     var box = $('#lightbox');
-    if (!box) return;
-    swipe(box,stepLightbox);
+    function step(dir) { showCard(lbIndex + dir); }
+    $('#lbNext').onclick = function () { step(1); };
+    $('#lbPrev').onclick = function () { step(-1); };
+    $('#lbClose').onclick = function () { box.close(); };
+    box.addEventListener('close', function () {
+      if (box.open) return;
+      box.hidden = true;
+      if (lbTrigger && lbTrigger.isConnected) lbTrigger.focus({preventScroll:true});
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+    swipe(box, step);
     box.addEventListener('click', function (e) {
-      if (e.target === box || e.target.classList.contains('lightbox__figure')) closeLightbox();
+      if (e.target === box) box.close();
     });
-    var close = $('#lbClose');
-    if (close) close.addEventListener('click', closeLightbox);
-    var prev = $('#lbPrev');
-    var next = $('#lbNext');
-    if (prev) prev.addEventListener('click', function () { stepLightbox(-1); });
-    if (next) next.addEventListener('click', function () { stepLightbox(1); });
+  }
 
-    document.addEventListener('keydown', function (e) {
-      if (box.hidden) return;
-      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+  /* 目录复用各段原有入口，相册仍经独立验证。 */
+  function initChapters() {
+    var key = $('#chapterKey'), list = $('#chapters');
+    key.hidden = false;
+    key.onclick = function () { list.showModal(); };
+    $('#chapterClose').onclick = function () { list.close(); };
+    list.addEventListener('click', function (e) {
+      if (e.target !== list) return;
+      var bounds = list.getBoundingClientRect();
+      if(e.clientY < bounds.top || e.clientY > bounds.bottom ||
+         e.clientX < bounds.left || e.clientX > bounds.right) list.close();
     });
+    function jump(target) {
+      if (!target || target.hidden) return;
+      if (list.open) list.close();
+      if (target.id === 'postscript') target.open = true;
+      if (target.id === 'album' && $('#albumPanel').hidden && !local) {
+        document.dispatchEvent(new Event('letter-open-album'));
+      }
+      target.classList.add('is-visible');
+      var focus = target.querySelector('summary, h2, h3') || target;
+      if (!focus.hasAttribute('tabindex') && focus.tagName !== 'SUMMARY') focus.tabIndex = -1;
+      focus.focus({preventScroll:true});
+      target.scrollIntoView({
+        behavior: prefersReduced ? 'instant' : 'smooth',
+        block: target.id === 'postscript' ? 'center' : 'start'
+      });
+    }
+    $$('[data-jump]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        jump(document.getElementById(link.dataset.jump));
+      });
+    });
+    var prev = scrollY, revealKey;
+    function track() {
+      var y = Math.max(0, scrollY);
+      var away = y > 140;
+      key.classList.toggle('chapter-key--small',away);
+      if (!away || y < prev - 3 || y+innerHeight >= document.documentElement.scrollHeight-4) {
+        key.classList.remove('chapter-key--quiet');
+      } else if(y > prev + 5) {
+        key.classList.add('chapter-key--quiet');
+        clearTimeout(revealKey);
+        revealKey = setTimeout(function () { key.classList.remove('chapter-key--quiet'); }, 500);
+      }
+      prev = y;
+    }
+    window.addEventListener('scroll', track, {passive:true});
+    track();
   }
 
   /* ---------------------------------------------- 语录 + 朗读 */
@@ -285,9 +314,10 @@
       return;
     }
 
+    if (speaking && speaking.quote) stopAllVoice();
     quoteIndex = next;
     dots.forEach(function (d, i) {
-      d.setAttribute('aria-selected', i === quoteIndex ? 'true' : 'false');
+      d.setAttribute('aria-pressed', i === quoteIndex ? 'true' : 'false');
     });
 
     if (prefersReduced) {
@@ -318,9 +348,8 @@
         var dot = document.createElement('button');
         dot.type = 'button';
         dot.className = 'dot-btn';
-        dot.setAttribute('role', 'tab');
         dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 句');
-        dot.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+        dot.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
         dot.addEventListener('click', function () { showQuote(i, i > quoteIndex ? 1 : -1); });
         dotsWrap.appendChild(dot);
       });
@@ -347,19 +376,21 @@
     if (speakBtn) {
       speakBtn.addEventListener('click', function () {
         var label = $('#quoteSpeakLabel');
-        if (!('speechSynthesis' in window)) {
-          if (label) label.textContent = '浏览器不支持朗读';
+        var wasReading = speaking && speaking.quote;
+        stopAllVoice();
+        if (wasReading) return;
+        if (!canRead()) {
+          label.textContent = '暂不支持';
           return;
         }
-        if (speechSynthesis.speaking) {
-          speechSynthesis.cancel();
-          if (label) label.textContent = '朗读';
-          return;
-        }
-        speak(quotes[quoteIndex], {
-          onStart: function () { if (label) label.textContent = '停下'; },
-          onEnd: function () { if (label) label.textContent = '朗读'; },
-        });
+        var current = {quote:true, reset:function () {
+          label.textContent = '朗读';
+          speakBtn.setAttribute('aria-label','朗读这一句');
+        }};
+        speaking = current;
+        label.textContent = '停下';
+        speakBtn.setAttribute('aria-label','停止朗读');
+        speak(quotes[quoteIndex], current);
       });
     }
   }
@@ -367,6 +398,9 @@
   /* ---------------------------------------------- 语音信箱 */
   var speaking = null;
 
+  function canRead() {
+    return !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  }
   var voiceCache = null;
   function pickZhVoice() {
     if (!('speechSynthesis' in window)) return null;
@@ -377,35 +411,42 @@
     }
     return voiceCache;
   }
-  if ('speechSynthesis' in window) {
+  if (canRead() && speechSynthesis.addEventListener) {
     speechSynthesis.addEventListener('voiceschanged', function () { voiceCache = null; });
   }
 
-  function speak(text, handlers) {
-    handlers = handlers || {};
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-CN';
-    u.rate = 0.95;
-    u.pitch = 1.02;
-    var v = pickZhVoice();
-    if (v) u.voice = v;
-    u.onstart = function () { if (handlers.onStart) handlers.onStart(); };
-    u.onend = function () { if (handlers.onEnd) handlers.onEnd(); };
-    u.onerror = function () { if (handlers.onEnd) handlers.onEnd(); };
-    speechSynthesis.speak(u);
-    return u;
+  function endVoice(current, failed) {
+    if (speaking !== current) return;
+    speaking = null;
+    current.reset();
+    if (failed && current.error) current.error();
+  }
+  function speak(text, current) {
+    if (!canRead() || !text) return endVoice(current, true);
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.95;
+      u.pitch = 1.02;
+      var v = pickZhVoice();
+      if (v) u.voice = v;
+      u.onend = function () { endVoice(current); };
+      u.onerror = function () { endVoice(current, true); };
+      speechSynthesis.speak(u);
+    } catch (err) { endVoice(current, true); }
   }
 
   function stopAllVoice() {
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-    if (speaking && speaking.reset) speaking.reset();
-    if (speaking && speaking.audioEl) {
-      speaking.audioEl.pause();
-      speaking.audioEl.currentTime = 0;
-    }
+    var current = speaking;
+    if (!current) return;
     speaking = null;
+    current.reset();
+    if (current.audioEl) {
+      current.audioEl.pause();
+      current.audioEl.currentTime = 0;
+    } else if (canRead()) speechSynthesis.cancel();
   }
+  window.addEventListener('pagehide',stopAllVoice);
 
   function initVoices() {
     var list = $('#voiceList');
@@ -460,7 +501,7 @@
       card.appendChild(body);
       list.appendChild(card);
 
-      var audioEl = null;
+      var normalLength = len.textContent;
       function reset() {
         card.classList.remove('is-playing');
         btn.innerHTML = '<span class="voice__icon" aria-hidden="true">▶</span>';
@@ -476,30 +517,20 @@
         btn.innerHTML = '<span class="voice__icon" aria-hidden="true">❚❚</span>';
         btn.setAttribute('aria-label', '停止播放');
 
+        len.textContent = normalLength;
+        var current = {reset:reset, error:function () { len.textContent = '暂时无法播放'; }};
+        speaking = current;
         if (item.audio) {
-          if (!audioEl) {
-            audioEl = new Audio(item.audio);
-            audioEl.addEventListener('ended', reset);
-          }
-          audioEl.currentTime = 0;
-          audioEl.play().catch(function () {
-            reset();
-            if (item.text) {
-              card.classList.add('is-playing');
-              btn.innerHTML = '<span class="voice__icon" aria-hidden="true">❚❚</span>';
-              speak(item.text, { onEnd: reset });
-            }
+          var audio = new Audio(item.audio);
+          current.audioEl = audio;
+          audio.onended = function () { endVoice(current); };
+          audio.play().catch(function () {
+            if (speaking !== current) return;
+            current.audioEl = null;
+            len.textContent = '设备朗读';
+            speak(item.text, current);
           });
-          speaking = { audioEl: audioEl, reset: reset };
-          return;
-        }
-
-        if (!('speechSynthesis' in window)) {
-          reset();
-          return;
-        }
-        speak(item.text, { onEnd: reset });
-        speaking = { reset: reset };
+        } else speak(item.text, current);
       });
     });
   }
@@ -628,6 +659,7 @@
       if (revealed) return;
       revealed = true;
       line.hidden = false;
+      line.scrollIntoView({block:'nearest',behavior:prefersReduced?'instant':'smooth'});
       heart.setAttribute('aria-label', '送给你的话');
     }
 
@@ -639,12 +671,6 @@
       $('.footer__note').textContent = taps === 1 ? '再点两下。' : taps === 2 ? '还有一下。' : '写到这里，又想你了。';
     });
 
-    heart.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        heart.click();
-      }
-    });
   }
 
   /* ---------------------------------------------- 口令门 */
@@ -675,7 +701,7 @@
         askEl.hidden = false;
       }
       if (askLabel) askLabel.textContent = '对下句';
-      if (askSub) askSub.textContent = '对上下句，才打得开。';
+      if (askSub) askSub.textContent = '写下另一句，就能拆信。';
     }
 
     var hint = $('#gateHint');
@@ -804,8 +830,10 @@
   function swipe(node,run) {
     var start;
     node.addEventListener('touchstart',function(e){start = e.touches.length===1 ? e.touches[0] : null;},{passive:true});
+    node.addEventListener('touchcancel',function(){start=null;},{passive:true});
     node.addEventListener('touchend',function(e){
       if(!start || e.touches.length) return;
+      if (window.visualViewport && window.visualViewport.scale > 1.05) {start=null; return;}
       var dx=e.changedTouches[0].clientX-start.clientX;
       var dy=e.changedTouches[0].clientY-start.clientY;
       start=null;
@@ -832,23 +860,38 @@
       var seconds = Math.floor(((now+28800000)%86400000)/1000);
       var s = delta > 0 ? 86400 - seconds : seconds;
       var hms = [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':');
-      $('#cdDays').textContent = delta > 0 ? delta : 1-delta;
-      $('#cdLabel').textContent = delta > 0 ? cfg.before : cfg.after;
-      $('#cdTime').textContent = delta > 0 ? '今天还剩 ' + hms : (delta===0 ? '从今天开始，' : '今天已经过了 ') + hms;
-      if(box && SITE.extra) {
-        var open = delta<=0;
-        if (open && box.hidden) {
+      var shownDays = String(delta > 0 ? delta : 1-delta);
+      var label = delta > 0 ? cfg.before : cfg.after;
+      if ($('#cdDays').textContent !== shownDays) $('#cdDays').textContent = shownDays;
+      if ($('#cdLabel').textContent !== label) $('#cdLabel').textContent = label;
+      $('#cdTime').textContent = delta > 0 ? '今天还剩 ' + hms :
+        (delta === 0 ? '在一起 ' : '今天已过 ') + hms;
+      if(box && SITE.extra && box.hidden !== (delta > 0)) {
+        box.hidden = delta > 0;
+        if (!box.hidden) {
           $('summary',box).textContent=SITE.extra.title;
           $('p',box).textContent=SITE.extra.text;
+          $('#letterDate').dateTime=SITE.us.official;
+          $('#letterDate').textContent=fmtDate(official);
+        } else {
+          box.open=false;
+          $('summary',box).textContent='';
+          $('p',box).textContent='';
         }
-        box.hidden=!open;
+        $$('[data-jump="postscript"]').forEach(function(a){a.hidden=box.hidden;});
+        $('#heroTicket').hidden=!box.hidden;
       }
     }
-    frame();
-    window.setInterval(frame,1000);
-    document.addEventListener('visibilitychange',function(){ if(!document.hidden)frame(); });
+    var ticker;
+    function active() {
+      window.clearInterval(ticker);
+      frame();
+      if(!document.hidden) ticker=window.setInterval(frame,1000);
+    }
+    active();
+    document.addEventListener('visibilitychange',active);
+    window.addEventListener('pageshow',active);
   }
-
 
   function birthdayInfo(birthStr) {
     var b = parseDate(birthStr);
@@ -952,158 +995,177 @@
 
   /* ---------------------------------------------- 刮刮卡 */
   function initScratch() {
-    var grid = $('#scratchGrid');
-    if (!grid) return;
-    var cards = SITE.scratch || [];
-    if (!cards.length) {
-      grid.remove();
+    var grid = $('#scratchGrid'), cards = SITE.scratch || [];
+    if (!grid || !cards.length) {
+      if (grid) grid.remove();
       return;
     }
+    var store = 'letter-tickets-v1';
+    var progress = $('#ticketProgress');
+    var opened = new Set();
+    try {
+      JSON.parse(localStorage.getItem(store) || '[]').forEach(function (i) {
+        if (Number.isInteger(i) && i >= 0 && i < cards.length) opened.add(i);
+      });
+    } catch (err) { /* 浏览器禁用存储时，仍可在本页刮开。 */ }
 
-    cards.forEach(function (text, i) {
+    function update() {
+      progress.textContent = '已刮开 ' + opened.size + ' / ' + cards.length;
+      progress.parentElement.hidden = !opened.size;
+      try { localStorage.setItem(store, JSON.stringify(Array.from(opened))); } catch (err) {}
+    }
+
+    var tickets = cards.map(function (text, i) {
       var figure = document.createElement('figure');
       figure.className = 'scratch-card';
-
+      var stub = document.createElement('div');
+      stub.className = 'ticket-stub';
+      stub.setAttribute('aria-hidden', 'true');
+      stub.textContent = '№ ' + pad(i + 1);
       var paper = document.createElement('div');
       paper.className = 'scratch-card__paper';
       paper.textContent = text;
-
       var canvas = document.createElement('canvas');
       canvas.className = 'scratch-card__cover';
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-hidden','true'); paper.setAttribute('aria-hidden','true');
-
+      canvas.setAttribute('aria-hidden','true');
       var cap = document.createElement('figcaption');
       cap.className = 'scratch-card__cap';
-      var key = document.createElement('button'); key.textContent='点开第 '+(i+1)+' 张'; key.type='button'; cap.append(key);
-
-      figure.appendChild(paper);
-      figure.appendChild(canvas);
-      figure.appendChild(cap);
+      var key = document.createElement('button');
+      key.type = 'button';
+      key.textContent = '直接打开';
+      key.setAttribute('aria-label', '直接打开第 ' + (i + 1) + ' 张券');
+      var note = document.createElement('span');
+      note.textContent = '随时有效';
+      cap.append(key, note);
+      figure.append(stub, paper, canvas, cap);
       grid.appendChild(figure);
 
-      mountScratch(figure, canvas);
+      var paint = mountScratch(canvas, i, function () { show(true); });
+      function show(done, initial) {
+        figure.classList.toggle('is-done', done);
+        if (done) {
+          opened.add(i);
+          paper.removeAttribute('aria-hidden');
+          if (key === document.activeElement) {
+            paper.tabIndex = -1;
+            paper.focus({preventScroll:true});
+          }
+        } else {
+          opened.delete(i);
+          paper.setAttribute('aria-hidden','true');
+          paint();
+        }
+        key.hidden = done;
+        note.hidden = !done;
+        if (!initial) update();
+      }
+      key.onclick = function () { show(true); };
+      show(opened.has(i), true);
+      return show;
     });
+    update();
+    $('#coverTickets').onclick = function () {
+      tickets.forEach(function (show) { show(false, true); });
+      update();
+      $('button', grid).focus({preventScroll:true});
+      grid.scrollIntoView({behavior:prefersReduced ? 'instant' : 'smooth',block:'nearest'});
+    };
   }
 
-  function mountScratch(card, canvas) {
-    var ctx = canvas.getContext('2d');
-
+  function mountScratch(canvas, index, reveal) {
+    var ctx = canvas.getContext('2d', {willReadFrequently:true});
+    var card = canvas.parentElement;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var drawing = false;
-    var lastCheck = 0;
-    var done = false;
+    var last, pointer, lastCheck = 0;
+    var colors = [
+      ['#fae6e0', '#ebbac0', '#743444'],
+      ['#e6eee2', '#b5d1bf', '#345a4b'],
+      ['#ffedcc', '#f1d09b', '#6d4829']
+    ][index % 3];
 
     function paint() {
+      last = null;
+      if (!ctx) return;
       var rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
+      var w = rect.width, h = rect.height;
+      if (!w || !h) return;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      var w = rect.width;
-      var h = rect.height;
-
       var g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, '#dbc9c4');
-      g.addColorStop(0.5, '#c8b2ac');
-      g.addColorStop(1, '#ac928c');
+      g.addColorStop(0, colors[0]);
+      g.addColorStop(1, colors[1]);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.lineWidth = 1;
-      for (var x = -h; x < w + h; x += 12) {
+      ctx.strokeStyle = 'rgba(255,255,255,.34)';
+      for (var x = -h; x < w + h; x += 10) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x + h, h);
         ctx.stroke();
       }
-
+      ctx.fillStyle = colors[2];
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      var fs = Math.max(13, Math.min(22, w * 0.052));
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      ctx.font = '500 ' + fs + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('刮开我', w / 2, h / 2 - fs * 0.75);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-      ctx.font = Math.round(fs * 0.7) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('S C R A T C H', w / 2, h / 2 + fs * 0.95);
-    }
-
-    function erase(x, y) {
+      ctx.font = '500 18px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('✧  刮开看看  ✧', w / 2, h / 2 - 11);
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      ctx.arc(x, y, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = '#000';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 42;
     }
-
-    function point(e) {
+    if (!ctx) return paint;
+    function erase(e) {
       var rect = canvas.getBoundingClientRect();
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      ctx.beginPath();
+      ctx.moveTo(last ? last.x : x - .1, last ? last.y : y);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+      last = {x:x,y:y};
     }
-
-    function cleared() {
-      try {
-        var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        var total = 0;
-        var clear = 0;
-        for (var i = 3; i < data.length; i += 4 * 16) {
-          total += 1;
-          if (data[i] < 32) clear += 1;
-        }
-        return total ? clear / total : 0;
-      } catch (err) {
-        return 0;
+    function check() {
+      lastCheck = Date.now();
+      var data;
+      try { data = ctx.getImageData(0, 0, canvas.width, canvas.height).data; }
+      catch (err) { return; }
+      var clear = 0, total = 0;
+      for (var i = 3; i < data.length; i += 4 * 17) {
+        total++;
+        if (data[i] < 32) clear++;
+      }
+      if (clear > total * .4) {
+        last = null;
+        reveal();
       }
     }
-
-    function finish() {
-      if (done) return;
-      done = true;
-      card.classList.add('is-done');
-      $('.scratch-card__paper',card).removeAttribute('aria-hidden');
-      $('.scratch-card__cap',card).textContent='随时有效';
-    }
-
     canvas.addEventListener('pointerdown', function (e) {
-      if (done) return;
-      drawing = true;
-      if (canvas.setPointerCapture) {
-        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-      }
-      var p = point(e);
-      erase(p.x, p.y);
+      if (!e.isPrimary || e.button !== 0 || card.classList.contains('is-done')) return;
+      pointer = e.pointerId;
+      if (canvas.setPointerCapture) canvas.setPointerCapture(pointer);
+      last = null;
+      erase(e);
       e.preventDefault();
     });
-
     canvas.addEventListener('pointermove', function (e) {
-      if (!drawing || done) return;
-      var p = point(e);
-      erase(p.x, p.y);
-      var now = Date.now();
-      if (now - lastCheck > 180) {
-        lastCheck = now;
-        if (cleared() > 0.5) finish();
-      }
-      e.preventDefault();
+      if (!last || e.pointerId !== pointer) return;
+      erase(e);
+      if (Date.now() - lastCheck > 160) check();
     });
-
-    function stop() { drawing = false; }
-
-    canvas.addEventListener('pointerup', function () {
-      stop();
-      if (!done && cleared() > 0.45) finish();
-    });
+    function stop(e) {
+      if (!last || e.pointerId !== pointer) return;
+      last = null;
+      check();
+    }
+    canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointercancel', stop);
-    canvas.addEventListener('pointerleave', stop);
-
-    $('.scratch-card__cap button',card).onclick=finish;
-    if(!ctx){finish();return;}
-    paint();
-    if (window.ResizeObserver) new ResizeObserver(function(){ if (!done && !drawing && canvas.offsetWidth && (canvas.width !== Math.round(canvas.offsetWidth*dpr) || canvas.height !== Math.round(canvas.offsetHeight*dpr))) paint(); }).observe(canvas);
+    canvas.addEventListener('lostpointercapture', stop);
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      var r = canvas.getBoundingClientRect();
+      if (!last && !card.classList.contains('is-done') &&
+         (canvas.width !== Math.round(r.width*dpr) || canvas.height !== Math.round(r.height*dpr))) paint();
+    }).observe(canvas);
+    return paint;
   }
 
   /* ---------------------------------------------- 启动 */
@@ -1112,6 +1174,7 @@
     renderGallery();
     initPhotoPick();
     initLightbox();
+    initChapters();
     initQuotes();
     initVoices();
     initDiary();
@@ -1127,6 +1190,7 @@
 
   function start() {
     if (SITE.her && SITE.her.name) {
+      $('#gateName').textContent = SITE.her.name;
       $('.hero__eyebrow').textContent = 'For ' + SITE.her.name;
       $('.footer__line').textContent = '写给我的女孩 · ' + SITE.her.name;
     }

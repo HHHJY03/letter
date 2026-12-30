@@ -590,6 +590,7 @@
       $('albumHint').textContent='在原网页打开双人相册。';
       return;
     }
+    document.addEventListener('letter-open-album',openPanel);
     $('albumLogin').onsubmit=async e=>{
       e.preventDefault();
       const raw=$('albumCode').value.toUpperCase().replace(/[\s-]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');

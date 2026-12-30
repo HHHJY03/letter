@@ -1,13 +1,13 @@
 # 维护笔记
 
-改文字和媒体先看 [README](README.md)。[js/data.js](js/data.js) 存放内容，[js/app.js](js/app.js) 负责交互，[css/style.css](css/style.css) 管理配色、屏幕尺寸、减少动画和打印。页面使用设备字体，六张线稿在 `assets/photos/`，早前广州版的插画和字库不在此版加载。
+改文字和媒体先看 [README](README.md)。[js/data.js](js/data.js) 存放内容，[js/app.js](js/app.js) 负责交互，[css/style.css](css/style.css) 管理配色、屏幕尺寸、减少动画和打印。正文使用设备字体。标题与卡片题字用到的字分别在 `assets/fonts/letter-serif.woff2` 和 `assets/fonts/letter-ink.woff2`，新增文字自动使用后备字体。六张线稿在 `assets/photos/`，信封和双鲤在 `assets/art/letter.svg` 与 `assets/art/koi.svg`。
 
 ## 页面逻辑
 
-- 初见日算认识的第 1 天。按北京时间更新纪念日和天数，正式日期当天起两处都显示在一起的第 1 天，页面中间的日期区可展开附笺。生日只需 MM-DD。
+- 初见日算认识的第 1 天。按北京时间更新纪念日和天数，正式日期当天起两处都显示在一起的第 1 天，首页和目录会显示来信入口，点击便展开日期区的附笺。生日只需 MM-DD。
 - 日记和里程碑可用 `key` 引用 `us` 的日期，也可以单独填写 YYYY-MM-DD 格式的 `date`。
 - `riddle.answer` 是可接受的下句数组，比较时忽略空格、字母大小写和常用标点。中文输入保留 `type="text"`。口令只影响展示流程，不保护文件。
-- 小卡和语录支持左右滑动。刮刮卡可用手指涂抹，也可用底部按钮揭开。点三次页尾爱心读最后一句。
+- 小卡和语录支持左右滑动。刮刮卡可用手指涂抹或点按钮揭开。`localStorage` 中的 `letter-tickets-v1` 只记录本浏览器刮开的序号，点「重新盖好」即可清空。点三次页尾爱心读最后一句。
 - 改动脚本、样式或原文件名下的插图时，可以更换相应加载地址中的版本参数，减少旧缓存干扰。
 
 ## 预览与发布
