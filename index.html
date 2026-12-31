@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王思婷 · 我们的日子</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="description" content="写给王思婷的恋爱网页：照片、语录、语音、日记和倒数。">
+<meta name="description" content="写给王思婷的恋爱网页：照片、日记、你唱的歌和纪念日。">
 <meta name="theme-color" content="#fbf5ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c0566b' d='M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=letter1230">
-<link rel="stylesheet" href="css/album.css?v=pair1">
+<link rel="stylesheet" href="css/style.css?v=memories1231">
+<link rel="stylesheet" href="css/album.css?v=memories1231">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
       <a href="#quotes" data-jump="quotes"><span aria-hidden="true">02</span>想对你说的话</a>
       <a href="#days" data-jump="days"><span aria-hidden="true">03</span>我们的日子</a>
       <a href="#about" data-jump="about"><span aria-hidden="true">04</span>关于你</a>
-      <a href="#voice" data-jump="voice"><span aria-hidden="true">05</span>语音信箱</a>
+      <a href="#voice" data-jump="voice"><span aria-hidden="true">05</span>你唱给我的歌</a>
       <a href="#diary" data-jump="diary"><span aria-hidden="true">06</span>一起写下的日子</a>
       <a href="#scratch" data-jump="scratch"><span aria-hidden="true">07</span>刮开看看</a>
   </nav>
@@ -85,6 +85,7 @@
 
   <nav class="hero__links" aria-label="常用入口">
     <a href="#album" data-jump="album"><svg aria-hidden="true" class="ink-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h2l1.6-2.3h6.8L17 6h2a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z"/><circle cx="12" cy="13" r="4"/><path d="M18.8 9.4h.1"/></svg>双人相册</a>
+    <a href="#voice" data-jump="voice" id="heroSong"><svg aria-hidden="true" viewBox="0 0 24 24" class="ink-icon" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M9 17V6l11-3v11M9 10l11-3"/><ellipse cx="5.9" cy="17.8" rx="3.3" ry="2.6" transform="rotate(-19 5.9 17.8)"/><ellipse cx="16.9" cy="14.8" rx="3.3" ry="2.6" transform="rotate(-19 16.9 14.8)"/></svg>你唱的歌</a>
     <a href="#scratch" id="heroTicket" data-jump="scratch"><svg aria-hidden="true" class="ink-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6Z"/><path d="M12 15c-6.5-4-2.6-7.6 0-4.7 2.65-2.9 6.5.7 0 4.7Z"/></svg>刮一张券</a>
     <a href="#postscript" data-jump="postscript" hidden><svg aria-hidden="true" class="ink-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="m3 7 7.7 5.5a2.3 2.3 0 0 0 2.6 0L21 7m-18 11 6.2-6.1M21 18l-6.2-6.1"/></svg>元旦来信</a>
   </nav>
@@ -100,10 +101,8 @@
     <div class="section__head reveal">
       <p class="kicker">01 / Moments</p>
       <h2>我们的小事</h2>
-      <p class="lede">点开一张，背后有句话留给你。</p>
+      <p class="lede">从同一所学校出发，慢慢有了我们的故事。</p>
     </div>
-
-    <div class="gallery" id="galleryGrid"></div>
 
     <div id="album" class="album" hidden>
       <div class="album-head">
@@ -113,7 +112,7 @@
         </svg>
         <div class="album-heading">
           <h3>双人相册</h3>
-          <p id="albumHint">把我们拍进同一张照片里。</p>
+          <p id="albumHint">山上的你，信里的歌。</p>
         </div>
         <button type="button" id="albumOpen" class="al-btn" aria-expanded="false" aria-controls="albumPanel">打开相册</button>
       </div>
@@ -133,6 +132,8 @@
           </div>
           <input type="file" id="albumInput" multiple accept="image/*,.heic,.heif" hidden>
           <p class="album-sub" id="albumEmpty" hidden>第一张，想留给哪一天？</p>
+          <div id="keepsakes" class="keepsakes" hidden></div>
+          <button type="button" class="al-btn album-song" id="albumSong" hidden>去听你唱的歌 <span aria-hidden="true">♪</span></button>
           <div id="albumGrid"></div>
           <button type="button" id="albumMore" class="al-btn" hidden>看更早的照片</button>
         </div>
@@ -162,6 +163,7 @@
       </div>
       <div class="al-frame"><img id="albumFull" alt="相册照片"></div>
       <p id="viewerNote"></p>
+      <button id="viewerSong" class="al-btn album-song" type="button" hidden>听信里的歌 <span aria-hidden="true">♪</span></button>
       <div class="al-bar al-nav">
         <button type="button" class="al-text" id="viewerPrev">上一张</button>
         <span id="viewerCount"></span>
@@ -181,6 +183,8 @@
       </div>
     </dialog>
 
+    <p class="cards-lead">翻开一张小卡，背后有句话留给你。</p>
+    <div class="gallery" id="galleryGrid"></div>
     <div class="gallery__foot reveal" hidden>
       <label class="ghost-btn" for="photoPick">
         ＋ 先放一张本地照片试试
@@ -204,10 +208,7 @@
 
       <div class="quote__controls">
         <button class="round-btn" id="quotePrev" type="button" aria-label="上一句">←</button>
-        <button class="pill-btn" id="quoteSpeak" type="button" aria-label="朗读这一句">
-          <span class="pill-btn__icon" aria-hidden="true">♪</span>
-          <span id="quoteSpeakLabel">朗读</span>
-        </button>
+        <span class="quote__count" id="quoteCount" aria-hidden="true"></span>
         <button class="round-btn" id="quoteNext" type="button" aria-label="下一句">→</button>
       </div>
       <div class="quote__dots" id="quoteDots" role="group" aria-label="选择一句话"></div>
@@ -235,7 +236,7 @@
         <div class="new-year-paper">
           <img width="286" height="156" src="assets/art/koi.svg" alt="">
           <p></p>
-          <time id="letterDate"></time>
+          <div class="letter-signoff"><a href="#voice" data-jump="voice">去听你唱的歌 <span aria-hidden="true">♪</span></a><time id="letterDate"></time></div>
         </div>
       </details>
     </div>
@@ -252,14 +253,34 @@
     <div class="stats" id="statList"></div>
   </section>
 
-  <section class="section" id="voice">
+  <section class="section song" id="voice" aria-labelledby="songTitle">
     <div class="section__head reveal">
-      <p class="kicker">05 / Voice</p>
-      <h2>语音信箱</h2>
-      <p class="lede">想听的时候，就让手机念给你听。</p>
+      <p class="kicker">05 / Your Song</p>
+      <h2 id="songTitle">你唱给我的歌</h2>
+      <p class="lede">你在信里出了一道「极限二选一」。这次换你选，先听哪边？</p>
     </div>
-
-    <div class="voices" id="voiceList"></div>
+    <div class="song__paper reveal" id="songPaper">
+      <figure class="song__tape">
+        <img width="480" height="310" src="assets/art/mixtape.svg" loading="lazy" alt="金色和绿色的双面磁带，标签上画着山和落日">
+        <figcaption>想你的时候，听听你的声音。</figcaption>
+      </figure>
+      <div class="song__side">
+        <div id="songLocked">
+          <p class="song__lock-note" id="songHint">两枚小小的二维码，和你的手写信一起，收在双人相册里。</p>
+          <button class="al-btn primary" id="songUnlock" type="button">用相册专属码打开</button>
+        </div>
+        <div id="songUnlocked" hidden>
+          <blockquote id="songLine"></blockquote>
+          <div class="song__choices" id="songChoices"></div>
+          <div class="song__foot">
+            <button id="songLetter" type="button">看手写信和原码</button>
+            <button id="songHide" type="button">收起</button>
+          </div>
+          <p class="song__help">点颜色去原分享页。如果需要微信，可以保存信的照片，再用微信扫一扫从相册识别。</p>
+          <p class="sr-only" role="status" id="copyResult"></p>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="section" id="diary">
@@ -311,8 +332,8 @@
   </div>
 </dialog>
 
-<script src="js/data.js?v=classic1229"></script>
-<script src="js/album.js?v=letter1230"></script>
-<script src="js/app.js?v=letter1230"></script>
+<script src="js/data.js?v=memories1231"></script>
+<script src="js/album.js?v=memories1231"></script>
+<script src="js/app.js?v=memories1231"></script>
 </body>
 </html>

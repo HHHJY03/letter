@@ -268,7 +268,7 @@
       focus.focus({preventScroll:true});
       target.scrollIntoView({
         behavior: prefersReduced ? 'instant' : 'smooth',
-        block: target.id === 'postscript' ? 'center' : 'start'
+        block: target.id === 'postscript' && target.offsetHeight < innerHeight - 72 ? 'center' : 'start'
       });
     }
     $$('[data-jump]').forEach(function (link) {
@@ -296,7 +296,7 @@
     track();
   }
 
-  /* ---------------------------------------------- 语录 + 朗读 */
+  /* ---------------------------------------------- 语录 */
   var quotes = (SITE.quotes || []).slice();
   var quoteIndex = 0;
   var quoteAnimating = false;
@@ -314,8 +314,8 @@
       return;
     }
 
-    if (speaking && speaking.quote) stopAllVoice();
     quoteIndex = next;
+    $('#quoteCount').textContent = pad(quoteIndex + 1) + ' / ' + pad(quotes.length);
     dots.forEach(function (d, i) {
       d.setAttribute('aria-pressed', i === quoteIndex ? 'true' : 'false');
     });
@@ -356,6 +356,7 @@
     }
 
     textEl.textContent = quotes[0];
+    $('#quoteCount').textContent = '01 / ' + pad(quotes.length);
 
     var prev = $('#quotePrev');
     var next = $('#quoteNext');
@@ -372,167 +373,6 @@
       });
     }
 
-    var speakBtn = $('#quoteSpeak');
-    if (speakBtn) {
-      speakBtn.addEventListener('click', function () {
-        var label = $('#quoteSpeakLabel');
-        var wasReading = speaking && speaking.quote;
-        stopAllVoice();
-        if (wasReading) return;
-        if (!canRead()) {
-          label.textContent = '暂不支持';
-          return;
-        }
-        var current = {quote:true, reset:function () {
-          label.textContent = '朗读';
-          speakBtn.setAttribute('aria-label','朗读这一句');
-        }};
-        speaking = current;
-        label.textContent = '停下';
-        speakBtn.setAttribute('aria-label','停止朗读');
-        speak(quotes[quoteIndex], current);
-      });
-    }
-  }
-
-  /* ---------------------------------------------- 语音信箱 */
-  var speaking = null;
-
-  function canRead() {
-    return !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-  }
-  var voiceCache = null;
-  function pickZhVoice() {
-    if (!('speechSynthesis' in window)) return null;
-    if (!voiceCache) {
-      var list = speechSynthesis.getVoices() || [];
-      voiceCache = list.find(function (v) { return /^zh/i.test(v.lang); }) ||
-        list.find(function (v) { return /Chinese|中文|普通话/i.test(v.name); }) || null;
-    }
-    return voiceCache;
-  }
-  if (canRead() && speechSynthesis.addEventListener) {
-    speechSynthesis.addEventListener('voiceschanged', function () { voiceCache = null; });
-  }
-
-  function endVoice(current, failed) {
-    if (speaking !== current) return;
-    speaking = null;
-    current.reset();
-    if (failed && current.error) current.error();
-  }
-  function speak(text, current) {
-    if (!canRead() || !text) return endVoice(current, true);
-    try {
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-CN';
-      u.rate = 0.95;
-      u.pitch = 1.02;
-      var v = pickZhVoice();
-      if (v) u.voice = v;
-      u.onend = function () { endVoice(current); };
-      u.onerror = function () { endVoice(current, true); };
-      speechSynthesis.speak(u);
-    } catch (err) { endVoice(current, true); }
-  }
-
-  function stopAllVoice() {
-    var current = speaking;
-    if (!current) return;
-    speaking = null;
-    current.reset();
-    if (current.audioEl) {
-      current.audioEl.pause();
-      current.audioEl.currentTime = 0;
-    } else if (canRead()) speechSynthesis.cancel();
-  }
-  window.addEventListener('pagehide',stopAllVoice);
-
-  function initVoices() {
-    var list = $('#voiceList');
-    if (!list) return;
-    var voices = SITE.voices || [];
-    if (!voices.length) {
-      list.innerHTML = '<p class="empty">还没有语音，去 js/data.js 里加几条吧。</p>';
-      return;
-    }
-
-    voices.forEach(function (item, i) {
-      var card = document.createElement('article');
-      card.className = 'voice reveal';
-
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'voice__play';
-      btn.setAttribute('aria-label', '播放：' + (item.title || '语音 ' + (i + 1)));
-      btn.innerHTML = '<span class="voice__icon" aria-hidden="true">▶</span>';
-
-      var body = document.createElement('div');
-      body.className = 'voice__body';
-
-      var head = document.createElement('div');
-      head.className = 'voice__head';
-
-      var title = document.createElement('h3');
-      title.className = 'voice__title';
-      title.textContent = item.title || '语音 ' + (i + 1);
-
-      var len = document.createElement('span');
-      len.className = 'voice__len';
-      len.textContent = item.audio ? (item.length || '录音') : '设备朗读';
-
-      head.appendChild(title);
-      head.appendChild(len);
-
-      var text = document.createElement('p');
-      text.className = 'voice__text';
-      text.textContent = item.text || '';
-
-      var wave = document.createElement('div');
-      wave.className = 'voice__wave';
-      wave.setAttribute('aria-hidden', 'true');
-      for (var b = 0; b < 26; b++) wave.appendChild(document.createElement('i'));
-
-      body.appendChild(head);
-      body.appendChild(text);
-      body.appendChild(wave);
-
-      card.appendChild(btn);
-      card.appendChild(body);
-      list.appendChild(card);
-
-      var normalLength = len.textContent;
-      function reset() {
-        card.classList.remove('is-playing');
-        btn.innerHTML = '<span class="voice__icon" aria-hidden="true">▶</span>';
-        btn.setAttribute('aria-label', '播放：' + (item.title || '语音 ' + (i + 1)));
-      }
-
-      btn.addEventListener('click', function () {
-        var wasPlaying = card.classList.contains('is-playing');
-        stopAllVoice();
-        if (wasPlaying) return;
-
-        card.classList.add('is-playing');
-        btn.innerHTML = '<span class="voice__icon" aria-hidden="true">❚❚</span>';
-        btn.setAttribute('aria-label', '停止播放');
-
-        len.textContent = normalLength;
-        var current = {reset:reset, error:function () { len.textContent = '暂时无法播放'; }};
-        speaking = current;
-        if (item.audio) {
-          var audio = new Audio(item.audio);
-          current.audioEl = audio;
-          audio.onended = function () { endVoice(current); };
-          audio.play().catch(function () {
-            if (speaking !== current) return;
-            current.audioEl = null;
-            len.textContent = '设备朗读';
-            speak(item.text, current);
-          });
-        } else speak(item.text, current);
-      });
-    });
   }
 
   /* ---------------------------------------------- 日记时间线 */
@@ -1176,7 +1016,6 @@
     initLightbox();
     initChapters();
     initQuotes();
-    initVoices();
     initDiary();
     initMilestones();
     initCountdown();
