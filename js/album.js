@@ -21,7 +21,7 @@
   const branch = 'letter-v1:';
   const codeRE = /^[0-9A-HJKMNP-TV-Z]{28}$/;
   let member = null, opening = false, unlockedOnce = false, tick, refreshJob = null;
-  let entries = [], drafts = [], requests = new Set();
+  let entries = [], letterItem = null, drafts = [], requests = new Set();
   let current = null, viewerURL = '', viewNo = 0, busy = false, removing = false;
   let pages = 1, hasMore = false, gridVersion = 0, authGeneration = 0;
   const urlPool = new Map();
@@ -180,8 +180,7 @@
     for (const url of urlPool.values()) URL.revokeObjectURL(url);
     urlPool.clear();
     $('albumGrid').replaceChildren();
-    $('keepsakes').replaceChildren();
-    $('keepsakes').hidden = true;
+    letterItem = null;
     clearSong();
     goToSong = false;
     entries = [];
@@ -202,7 +201,7 @@
     $('albumLogin').hidden = false;
     $('albumCode').value = '';
     $('albumSave').checked = false;
-    $('albumHint').textContent = '山上的你，信里的歌。';
+    $('albumHint').textContent = '把下一次见面，也留在这里。';
     $('albumGuide').textContent = '扫自己的相册二维码，或在这里粘贴专属码。';
     $('albumEmpty').hidden = true;
     $('albumMore').hidden = true;
@@ -234,7 +233,6 @@
 
   // 只有相册的加密配文中有手写信的原链接。
   const slots = ['view','campus','cake','portrait','letter'];
-  const order = item => item.keepsake ? slots.indexOf(item.keepsake.slot) : slots.length;
   function keepsakeFor(meta) {
     const k = meta.keepsake;
     if (!k || !slots.includes(k.slot) || typeof k.title !== 'string' || k.title.length>36) return null;
@@ -258,7 +256,7 @@
   let displayedLetter = null;
   const songHint = $('songHint').textContent;
   const songUnlock = $('songUnlock').textContent;
-  const getLetter = () => entries.find(item=>item.keepsake?.links);
+  const getLetter = () => letterItem;
   function visitSong() {
     if(viewer.open) viewer.close();
     const section = $('voice');
@@ -390,7 +388,8 @@
       return true;
     });
     const items = await Promise.all(unique.map(async item=>{
-      const known = entries.find(prev=>prev.id===item.id && prev.meta===item.meta && prev.by===item.by);
+      const previous = letterItem && letterItem.id === item.id ? letterItem : entries.find(prev=>prev.id===item.id);
+      const known = previous && previous.meta===item.meta && previous.by===item.by ? previous : null;
       if(known) return known;
       try {
         const bytes=await unseal(account.key,unpack(item.meta),tagFor(item,'meta'));
@@ -399,8 +398,9 @@
         return {...item,date:meta.date,text:meta.text,keepsake:keepsakeFor(meta)};
       } catch { return {...item,broken:true,date:'',text:''}; }
     }));
-    items.sort((a,b)=>order(a)-order(b));
-    return {items,more:!!cursor};
+    // 原始回忆保留为密文备份。相册只列出日常上传，信件通过听歌入口读取。
+    const letter = items.find(item=>item.keepsake?.links) || null;
+    return {items:items.filter(item=>!item.keepsake),letter,more:!!cursor};
   }
 
   function refresh({quiet=false,notice=''}={}) {
@@ -411,10 +411,11 @@
     if(!quiet) $('albumSync').textContent='同步中';
     refreshJob = (async()=>{
       try {
-        const {items,more}=await readList(account,quiet);
+        const {items,letter,more}=await readList(account,quiet);
         if(account!==member) return false;
-        const changed = items.length!==entries.length || items.some((item,i)=>item!==entries[i]);
+        const changed = letter!==letterItem || items.length!==entries.length || items.some((item,i)=>item!==entries[i]);
         const incoming = quiet && changed && items.some(item=>!entries.includes(item) && item.by!==account.id);
+        letterItem=letter;
         entries=items;
         hasMore = more;
         $('albumMore').hidden=!more;
@@ -444,37 +445,24 @@
 
   function paintGrid(account) {
     const turn = ++gridVersion;
-    const grid = $('albumGrid'), book = $('keepsakes'), tasks = [];
-    const moments = [], regular = [];
+    const grid = $('albumGrid'), tasks = [], regular = [];
     for (const [id,url] of urlPool) if(!entries.some(x=>x.id===id)) {
       URL.revokeObjectURL(url); urlPool.delete(id);
     }
     entries.forEach(item=>{
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className='al-photo';
-      if(item.keepsake) {
-        btn.dataset.kind = item.keepsake.slot;
-        moments.push(btn);
-      } else regular.push(btn);
+      regular.push(btn);
       const tile = document.createElement('span');tile.className='al-thumb';
       const caption = document.createElement('span');
       caption.className='al-caption';
       caption.textContent = item.broken ? '照片无法解密' : photoName(item);
-      if (item.keepsake) {
-        caption.textContent = item.keepsake.title;
-        if (!item.keepsake.undated) {
-          const date = document.createElement('time');
-          date.dateTime = item.date;
-          date.textContent = humanDay(item.date);
-          caption.prepend(date);
-        }
-      }
       btn.append(tile,caption);
       if (item.broken) {tile.textContent='暂时无法查看';btn.disabled=true;return;}
       const img = document.createElement('img');
       img.alt='';img.decoding='async';
       btn.setAttribute('aria-label',caption.textContent+(item.text?'，'+item.text:'')+'，查看大图');
-      if(item.text && (!item.keepsake || item.keepsake.slot==='view')) {
+      if(item.text) {
         const note=document.createElement('span');
         note.className='al-note';note.textContent=item.text;btn.appendChild(note);
       }
@@ -494,8 +482,6 @@
       });
     });
     grid.replaceChildren(...regular);
-    book.replaceChildren(...moments);
-    book.hidden = !moments.length;
     paintSong();
     async function fill() {
       while(turn===gridVersion && account===member && tasks.length) await tasks.shift()();
@@ -684,8 +670,9 @@
     $('viewerSong').hidden=!item.keepsake?.links;
     $('viewerTitle').textContent=name;
     $('viewerNote').textContent=item.text;
-    $('viewerCount').textContent=(entries.indexOf(item)+1)+' / '+entries.length;
-    $('viewerDelete').hidden=member.id!==item.by;
+    $('viewerCount').parentElement.hidden=!!item.keepsake;
+    $('viewerCount').textContent=item.keepsake ? '' : (entries.indexOf(item)+1)+' / '+entries.length;
+    $('viewerDelete').hidden=!!item.keepsake || member.id!==item.by;
     const img=$('albumFull');
     img.alt=item.text || name;
     if(urlPool.has(item.id)) img.src=urlPool.get(item.id);
@@ -708,7 +695,7 @@
     }
   }
   function go(delta) {
-    if(!viewer.open || !$('viewerConfirm').hidden || removing) return;
+    if(!viewer.open || current?.keepsake || !$('viewerConfirm').hidden || removing) return;
     const index=entries.indexOf(current);
     for(let i=1;i<entries.length;i++) {
       const next=entries[(index+delta*i+entries.length)%entries.length];
@@ -716,7 +703,7 @@
     }
   }
   async function removeCurrent() {
-    if(!member || removing || !current || current.by!==member.id || $('viewerConfirm').hidden) return;
+    if(!member || removing || !current || current.keepsake || current.by!==member.id || $('viewerConfirm').hidden) return;
     const target=current,account=member;
     removing=true;
     $('deleteCancel').disabled=$('deleteNow').disabled=$('viewerClose').disabled=true;
@@ -784,9 +771,7 @@
       if(e.key==='ArrowRight'||e.key==='ArrowLeft') {e.preventDefault();go(e.key==='ArrowRight'?1:-1);}
     };
     $('viewerDelete').onclick=()=>{
-      $('viewerConfirm').querySelector('p').textContent=current?.keepsake?.links
-        ? '删除这封信也会移除两个听歌入口。两个人都会看不到，确定删除吗？'
-        : '确定删除这张照片？两个人的相册都会移除，无法恢复。';
+      if (current?.keepsake) return;
       confirmMode(true);
     };
     $('deleteCancel').onclick=()=>confirmMode(false);

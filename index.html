@@ -8,8 +8,8 @@
 <meta name="description" content="写给王思婷的恋爱网页：照片、日记、你唱的歌和纪念日。">
 <meta name="theme-color" content="#fbf5ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c0566b' d='M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=memories1231">
-<link rel="stylesheet" href="css/album.css?v=memories1231">
+<link rel="stylesheet" href="css/style.css?v=story0101">
+<link rel="stylesheet" href="css/album.css?v=story0101">
 </head>
 <body>
 
@@ -68,14 +68,14 @@
 
   <div class="cover">
     <p class="cover__line" id="coverLine1">吃饭不能玩手机</p>
-    <p class="cover__line" id="coverLine2">睡觉不能打呼噜</p>
+    <p class="cover__line" id="coverLine2"></p>
     <p class="cover__note" id="coverNote">我们两个人的规矩</p>
   </div>
 
   <p class="hero__meta">
-    <span>认识 <b id="daysCount">—</b> 天</span>
+    <span>初见至今 <b id="daysCount">—</b> 天</span>
     <span class="dot">·</span>
-    <span><span id="heroCountLabel">距离正式在一起</span> <b id="heroCountNum">—</b> 天</span>
+    <span><span id="heroCountLabel">距离正式表白</span> <b id="heroCountNum">—</b> 天</span>
   </p>
   <p class="hero__meta hero__meta--sub">
     <span>since <span id="sinceDate">—</span></span>
@@ -90,7 +90,7 @@
     <a href="#postscript" data-jump="postscript" hidden><svg aria-hidden="true" class="ink-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="m3 7 7.7 5.5a2.3 2.3 0 0 0 2.6 0L21 7m-18 11 6.2-6.1M21 18l-6.2-6.1"/></svg>元旦来信</a>
   </nav>
   <a class="hero__scroll" href="#gallery" data-jump="gallery">
-    <span>往下看看</span>
+    <span>看看我们的照片</span>
     <span class="hero__arrow" aria-hidden="true"><svg aria-hidden="true" class="ink-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 6 7-6"/></svg></span>
   </a>
 </header>
@@ -101,8 +101,14 @@
     <div class="section__head reveal">
       <p class="kicker">01 / Moments</p>
       <h2>我们的小事</h2>
-      <p class="lede">从同一所学校出发，慢慢有了我们的故事。</p>
+      <p class="lede">这几张照片，我总想再看一遍。</p>
     </div>
+
+    <div class="gallery scenes" id="galleryGrid"></div>
+    <details class="more-moments" id="moreMoments">
+      <summary>还有四张小卡，想和你一起翻开</summary>
+      <div class="gallery" id="smallCards"></div>
+    </details>
 
     <div id="album" class="album" hidden>
       <div class="album-head">
@@ -112,7 +118,7 @@
         </svg>
         <div class="album-heading">
           <h3>双人相册</h3>
-          <p id="albumHint">山上的你，信里的歌。</p>
+          <p id="albumHint">把下一次见面，也留在这里。</p>
         </div>
         <button type="button" id="albumOpen" class="al-btn" aria-expanded="false" aria-controls="albumPanel">打开相册</button>
       </div>
@@ -132,7 +138,6 @@
           </div>
           <input type="file" id="albumInput" multiple accept="image/*,.heic,.heif" hidden>
           <p class="album-sub" id="albumEmpty" hidden>第一张，想留给哪一天？</p>
-          <div id="keepsakes" class="keepsakes" hidden></div>
           <button type="button" class="al-btn album-song" id="albumSong" hidden>去听你唱的歌 <span aria-hidden="true">♪</span></button>
           <div id="albumGrid"></div>
           <button type="button" id="albumMore" class="al-btn" hidden>看更早的照片</button>
@@ -183,8 +188,6 @@
       </div>
     </dialog>
 
-    <p class="cards-lead">翻开一张小卡，背后有句话留给你。</p>
-    <div class="gallery" id="galleryGrid"></div>
     <div class="gallery__foot reveal" hidden>
       <label class="ghost-btn" for="photoPick">
         ＋ 先放一张本地照片试试
@@ -225,7 +228,7 @@
     <ol class="milestones" id="milestoneList"></ol>
 
     <div class="countdown reveal" id="countdown">
-      <p class="countdown__label" id="cdLabel">距离正式在一起</p>
+      <p class="countdown__label" id="cdLabel">距离正式表白</p>
       <p class="countdown__num">
         <span id="cdDays">—</span>
         <span class="countdown__unit">天</span>
@@ -332,8 +335,9 @@
   </div>
 </dialog>
 
-<script src="js/data.js?v=memories1231"></script>
-<script src="js/album.js?v=memories1231"></script>
-<script src="js/app.js?v=memories1231"></script>
+<script src="js/data.js?v=story0101"></script>
+<script src="js/moments.js?v=story0101"></script>
+<script src="js/album.js?v=story0101"></script>
+<script src="js/app.js?v=story0101"></script>
 </body>
 </html>

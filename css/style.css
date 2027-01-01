@@ -11,7 +11,7 @@
 }
 @font-face {
   font-family: LetterInk;
-  src: url("../assets/fonts/letter-ink.woff2?v=memories1231") format("woff2");
+  src: url("../assets/fonts/letter-ink.woff2?v=story0101") format("woff2");
   font-display: swap;
 }
 
@@ -1067,6 +1067,7 @@ main { display: block; }
 .entry__inner { overflow: hidden; }
 
 .entry__text {
+  white-space: pre-line;
   margin: 0;
   padding: 10px 0 4px;
   max-width: 640px;
@@ -1698,4 +1699,97 @@ a[data-jump="postscript"] {font-weight:600}
 @media print {
   .gate,.chapter-key,.chapters,.hero__links,.ticket-tail,.lightbox {display:none!important}
   .reveal {opacity:1;transform:none}
+}
+
+/* 先读字，再看那一天的照片。 */
+.scenes {
+  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.12fr);
+  grid-template-areas:"view view portrait" "campus cake portrait";
+  grid-auto-rows:auto;
+  gap:clamp(14px,2.25vw,22px);
+}
+.scenes [data-kind="view"] {grid-area:view}
+.scenes [data-kind="campus"] {grid-area:campus}
+.scenes [data-kind="cake"] {grid-area:cake}
+.scenes [data-kind="portrait"] {grid-area:portrait}
+.gallery .polaroid {
+  min-width:0;display:flex;flex-direction:column;padding:10px;
+  align-items:stretch;justify-content:flex-start;color:var(--ink-soft);
+  isolation:isolate;border-radius:5px;
+}
+.scenes .polaroid:nth-child(n) {--tilt:0deg}
+.scenes .polaroid__copy {
+  display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;
+  gap:2px 9px;padding:5px 5px 12px;
+}
+.gallery .polaroid__cap {padding:0;font-size:clamp(1.06rem,2.4vw,1.22rem);color:var(--ink)}
+.polaroid__date {font: .82rem/1.5 var(--sans);color:var(--rose-deep);font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.polaroid__line {display:block;width:100%;font:1rem/1.7 var(--serif);margin-top:3px;text-wrap:pretty}
+.scenes :is([data-kind="portrait"],[data-kind="view"]) .polaroid__cap {font-size:clamp(1.3rem,2.7vw,1.57rem)}
+.polaroid__frame {position:relative;isolation:isolate}
+.polaroid__frame img {display:block}
+.scenes .polaroid__frame {margin-top:auto}
+.scenes .polaroid__frame img {aspect-ratio:4/3}
+[data-kind="cake"] .polaroid__frame img {object-position:50% 82%}
+.scenes [data-kind="portrait"] .polaroid__frame img {aspect-ratio:1279/1702}
+.scenes :is([data-kind="campus"],[data-kind="cake"]) .polaroid__date {order:-1;width:100%;font-size:.8rem}
+.scenes [data-kind="view"]::before {
+  content:"";width:24%;max-width:106px;height:20px;position:absolute;top:-11px;left:50%;z-index:1;
+  transform:translateX(-50%) rotate(-2deg);
+  background:repeating-linear-gradient(42deg,#fff9ed36 0 4px,transparent 4px 8px),#e8c399a3;
+  border:1px solid #ecd7b872;box-shadow:0 1px 3px #64392817;pointer-events:none
+}
+.photo-status {position:absolute;inset:0;display:grid;place-content:center;color:var(--ink-soft);font:.92rem/1.6 var(--serif)}
+.loading img:not([src]),.is-broken img {visibility:hidden}
+.more-moments {max-width:900px;margin:28px auto 0;color:var(--rose-deep);font:1rem/1.6 var(--serif)}
+.more-moments summary {cursor:pointer;text-align:center;padding:10px 0;letter-spacing:.045em}
+.more-moments .gallery {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0 30px}
+.more-moments .polaroid__copy {padding:4px 0 12px;text-align:center}
+.more-moments .polaroid__cap {font-size:1.08rem}
+.milestone {display:flex;flex-direction:column}
+@media(min-width:641px) {.milestone:has([data-kind="year"]) {background:linear-gradient(165deg,var(--card),var(--rose-wash))}}
+.milestone [data-kind="year"] {margin-block:auto}
+.read-letter {color:var(--rose-deep);align-self:center;min-height:44px;padding:10px 3px 2px;background:none;border:0;cursor:pointer;font:1rem/1.55 var(--serif);letter-spacing:.035em}
+.read-letter:hover {text-decoration:underline;text-underline-offset:4px}
+#entry-letter {scroll-margin-top:48px}
+#entry-letter .entry__text {text-align:left;text-wrap:pretty;font:1rem/1.88 var(--serif)}
+.milestone__text {margin-bottom:16px;text-wrap:pretty}
+.moment-photo {display:block;margin-top:auto;padding:0;background:none;border:0;width:100%;border-radius:5px;cursor:zoom-in}
+.moment-photo .polaroid__frame {border-radius:5px}
+.moment-photo img {width:100%;aspect-ratio:8/5;object-position:50% 52%}
+.moment-photo[data-kind="view"] img {aspect-ratio:4/3}
+.moment-photo[data-kind="cake"] img {aspect-ratio:4/3;object-position:50% 83%}
+.moment-photo[data-kind="year"] .polaroid__frame {background:radial-gradient(ellipse at center,var(--rose-wash),transparent 82%)}
+.moment-photo[data-kind="year"] img {aspect-ratio:auto;width:min(72%,262px);height:auto;margin:6px auto 10px;object-fit:contain}
+.entry .moment-photo {max-width:440px;margin:14px auto 6px}
+.lightbox.is-fish .lightbox__figure {background:var(--paper)}
+@media (min-height:551px), (orientation:portrait) {
+  .lightbox.is-wide {width:min(760px,calc(100% - 28px),79svh)}
+  .lightbox.is-wide .lightbox__img {width:100%;height:auto;max-height:54svh;aspect-ratio:auto}
+  .lightbox.is-photo:not(.is-wide) .lightbox__img {width:100%;height:auto;aspect-ratio:auto;max-height:53svh}
+  .lightbox.is-fish .lightbox__img {max-width:320px}
+}
+@media (max-width:800px) {
+  .scenes {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"view view" "campus cake" "portrait portrait";gap:22px 14px}
+  .scenes [data-kind="portrait"] {width:min(100%,420px);justify-self:center}
+  .more-moments .gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px) {
+  .gallery .polaroid {padding:8px}
+  .scenes .polaroid__copy {padding:5px 4px 10px}
+  .scenes :is([data-kind="campus"],[data-kind="cake"]) .polaroid__copy {padding:2px 1px 8px}
+  .scenes :is([data-kind="campus"],[data-kind="cake"]) .polaroid__cap {font-size:clamp(.9rem,4.35vw,1.18rem);letter-spacing:0}
+  .polaroid__line {font-size:.955rem}
+  .polaroid__date {font-size:.78rem}
+  .milestones .milestone:not(:last-child) {padding-bottom:34px}
+  .milestone__text {margin-bottom:12px}
+  .more-moments .polaroid__cap {font-size:clamp(.88rem,4.1vw,1.08rem)}
+}
+@media(max-width:365px) {
+  .scenes {gap:19px 10px}
+  .scenes :is([data-kind="campus"],[data-kind="cake"]) {padding:6px}
+  .scenes [data-kind="view"] .polaroid__cap {font-size:1.14rem}
+  .scenes [data-kind="view"] .polaroid__date {font-size:.73rem;letter-spacing:0}
+  .more-moments summary {letter-spacing:0;font-size:.95rem}
+  .hero__meta:not(.hero__meta--sub) {font-size:.8rem;letter-spacing:.01em;gap:3px 5px}
 }

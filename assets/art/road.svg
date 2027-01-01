@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" fill="none">
+  <title>一起回玉林</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8fbdc3"/><stop offset=".65" stop-color="#fff3cb"/></linearGradient>
+    <linearGradient id="field" x2="0" y2="1"><stop stop-color="#bfd48c"/><stop offset="1" stop-color="#6a9880"/></linearGradient>
+    <linearGradient id="body" x2="0" y2="1"><stop stop-color="#f7886d"/><stop offset="1" stop-color="#bc4c44"/></linearGradient>
+    <pattern id="dots" width="8" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#5c412c" opacity=".12"/></pattern>
+    <g id="flower"><path d="M0 0l-2 30" stroke="#436957" stroke-width="3"/><path d="M0 0C-28-3-12-18-3-6C-8-27 12-21 5-5C23-18 25 4 6 1C21 19 0 21 0 5C-14 21-21 4 0 0" fill="#fff5c6"/><circle r="4" fill="#e5a344"/></g>
+    <g id="tree"><path d="M0 0V-38" stroke="#575847" stroke-width="5"/><path fill="#4b7766" d="M-14-22C-31-28-7-88 3-83C18-81 24-36 17-27Q7-14-14-22Z"/><path d="M-6-38q-3-15 6-32" stroke="#85a66f" stroke-width="5" stroke-linecap="round"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v500H0z"/>
+  <circle cx="518" cy="131" r="61" fill="#ffefb6"/>
+  <path fill="#fff9df" opacity=".85" d="M-15 112q16-17 52-17q15-42 52-31q49-57 93 9q43-7 65 21q60-5 96 18Zm438 42q27-21 90-16q46-36 83-10q42-1 65 26Z"/>
+  <g stroke="#58685e" stroke-width="3.2" stroke-linecap="round"><path d="M319 65q12-3 18 8q4-10 16-11M370 94q8-2 13 5q4-7 11-9M275 85q7-2 11 6q5-7 10-7"/></g>
+  <path fill="#9db8a5" d="M0 246L0 163Q51 105 93 168T168 180Q211 113 242 177T302 174Q350 98 391 191T471 198Q524 131 573 189L653 145L800 171V280Z"/>
+  <path fill="#648e83" d="M0 144Q40 78 97 198Q165 130 204 209T336 233Q400 152 455 238Q560 245 601 168T690 183Q743 42 800 105V277H0Z"/>
+  <path fill="#45766b" d="M0 159Q56 132 96 233L211 270H0ZM800 143Q752 122 715 219Q668 152 613 240L513 268H800Z"/>
+  <path fill="url(#field)" d="M0 249Q225 222 464 255Q604 272 800 220V500H0Z"/>
+  <path fill="#e4d17b" d="M0 260Q218 249 324 274L0 319ZM800 259L559 285L696 294L800 277ZM0 394L235 347L113 406Z"/>
+  <g fill="#fbe8be" stroke-linejoin="round"><path d="M200 239v-19l22-16 23 15v20zm54 11v-22l16-13 16 12v23z"/><path d="m193 222 29-20 28 18m-1 10 21-16 22 15" stroke="#ac6049" stroke-width="7"/><path d="M218 239v-14m51 24v-16" stroke="#706455" stroke-width="8"/></g>
+  <use href="#tree" x="142" y="253"/><use href="#tree" transform="translate(172 251) scale(.7)"/><use href="#tree" x="688" y="267"/>
+  <path d="M386 245C622 267 226 292 323 334S590 388 734 500H76C252 349 106 350 258 300S516 269 386 245" fill="#fff1c9"/>
+  <path d="M386 245C597 267 203 293 307 337S569 390 694 500H118C275 364 134 350 268 302S524 270 386 245" fill="#776f68"/>
+  <path d="M223 500l41-82 31 2-31 80Zm27-113 5-23 14-3 1 23Zm-5-48 2-16 10 1-1 15Z" fill="#ffecb6"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M37 364q55-17 137-34m-137 7 4 54m73-68 2 39m51-45v26M586 333l214 37m-191-51-4 45m88-37-4 54" stroke="#f4e1b5" stroke-width="8"/>
+    <path d="M643 311v-78" stroke="#72543e" stroke-width="9"/>
+    <path d="M590 203h95l27 23-27 24h-95Z" fill="#38776d" stroke="#fffadc" stroke-width="5"/>
+    <text x="639" y="236" font-size="26" font-family="serif" text-anchor="middle" letter-spacing="4" fill="#fff7db">玉林</text>
+    <path d="M677 226h17m-7-7 8 7-8 7" stroke="#fff7db" stroke-width="3"/>
+    <g transform="translate(425 357) rotate(-5)" stroke="#653f39" stroke-width="5">
+      <ellipse cx="2" cy="93" rx="137" ry="19" fill="#4d3e39" opacity=".42" stroke="none"/>
+      <rect x="-97" y="46" width="37" height="50" rx="9" fill="#423737"/><rect x="60" y="46" width="37" height="50" rx="9" fill="#423737"/>
+      <path d="M-75-65q-21-12-10-18h166q17 6-8 20" stroke-width="7"/>
+      <path d="M-55-127v-9h24v9M27-118v-10h19v10"/>
+      <rect x="-76" y="-127" width="76" height="43" rx="8" fill="#e6aa55"/><rect x="3" y="-118" width="64" height="34" rx="7" fill="#6f9e90"/>
+      <path d="M-61-126v41m44-41v41m32-31v31m38-31v31" stroke="#a05439" stroke-width="6"/>
+      <path fill="url(#body)" d="M-110 65v-57l16-17 14-47q4-14 22-15l116 0q20 0 24 16l13 49 15 15v56q0 12-17 12H-91q-19 0-19-12Z"/>
+      <path d="M-78-3l11-45q1-6 11-6H56q10 0 12 9L78-3Z" fill="#8bc0bf"/>
+      <path d="M-55-43h92l-49 32h-60z" fill="#d1e0cf" opacity=".64" stroke="none"/>
+      <path d="M-76-6q12-35 42-24q13 3 16 24M20-6q0-19 16-25q30-8 39 25" fill="#554646"/>
+      <path d="M-100-3q-28-34-23-5q4 9 23 5m200 0q28-34 23-5q-4 9-23 5" fill="#e96c56"/>
+      <rect x="-114" y="59" width="229" height="18" rx="8" fill="#efd7ae"/>
+      <g fill="#ffe7a7"><rect x="-102" y="16" width="34" height="22" rx="7"/><rect x="68" y="16" width="34" height="22" rx="7"/></g>
+      <path fill="#fff6dc" d="M0 45c-55-29-12-50 0-30 13-20 54 2 0 30Z" stroke="none"/>
+    </g>
+  </g>
+  <path fill="#486f59" d="M0 387q41-28 72 18q41-18 59 11q41-5 16 42l-49 42H0Zm800-45q-24-13-43 27q-62-8-50 47q-54-9-47 31l72 53h68Z"/>
+  <use href="#flower" transform="translate(25 421) rotate(-20) scale(1.4)"/><use href="#flower" x="108" y="418"/><use href="#flower" transform="translate(80 471) scale(1.4)"/><use href="#flower" x="767" y="393"/><use href="#flower" transform="translate(704 433) rotate(16) scale(1.2)"/><use href="#flower" transform="translate(762 464) scale(1.4)"/>
+  <path fill="url(#dots)" d="M0 0h800v500H0z"/>
+</svg>

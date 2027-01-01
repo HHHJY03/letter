@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" fill="none">
+  <title>长沙到广州，十二月四日到十二月八日</title>
+  <defs>
+    <linearGradient id="bg" x2=".8" y2="1"><stop stop-color="#f5e3be"/><stop offset="1" stop-color="#e0a17d"/></linearGradient>
+    <linearGradient id="page" x2=".3" y2="1"><stop stop-color="#fffbeb"/><stop offset="1" stop-color="#f5e2bf"/></linearGradient>
+    <linearGradient id="red" x2=".8" y2="1"><stop stop-color="#eb9745"/><stop offset=".54" stop-color="#d45b36"/><stop offset="1" stop-color="#ab3e36"/></linearGradient>
+    <pattern id="grain" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M2 1h1M2 9h2m6-3h2" stroke="#986c4a" stroke-width="1.6" opacity=".11"/></pattern>
+    <g id="leaf">
+      <path d="M0 12Q-33 4-68 24l6-15-38-13 17-8-13-8 16-3-17-28 35 12 9-18 28 30-10-68 15 12 15-51 18 47L28-97l-8 68 32-33 6 19 33-13-11 30 16 5-15 9 22 10-41 14 9 17Q39 11 0 12Z" fill="url(#red)" stroke="#aa5037" stroke-width="2"/>
+      <g stroke="#8c4635" stroke-width="3.5" stroke-linecap="round"><path d="M4 80Q-4 54 0 9L-4-109M0 8l-80-48M-1 8l81-49M0 11l51 3M-1 9l-57 2M-3-37l19-30m-20 9-14-12m60 53 9-18m-94 18-8-16"/><path d="M-3 5l-1-70" stroke="#ffc682" stroke-width="2"/></g>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h800v500H0z"/>
+  <g transform="translate(46 91) rotate(6 360 200)">
+    <rect x="4" y="35" width="697" height="413" rx="6" fill="#b06a51" opacity=".48"/>
+    <rect x="0" y="19" width="697" height="413" rx="6" fill="#cc725b"/>
+    <path d="M0 21 341-190Q361-200 383-184L695 19 353 290Z" fill="#d78866"/>
+  </g>
+  <g transform="translate(60 44) rotate(-4 340 214)">
+    <rect x="6" y="16" width="666" height="399" rx="3" fill="#90512f" opacity=".24"/>
+    <rect x="0" y="0" width="666" height="399" rx="3" fill="url(#page)"/>
+    <path d="M326 0v399" stroke="#dfc39b" stroke-width="7" opacity=".21"/>
+    <path d="M333 0v399" stroke="#fff" stroke-width="5" opacity=".4"/>
+    <path stroke="#bc6b5b" stroke-width="3" d="M36 95H630M36 101H630M36 328H630"/>
+    <path stroke="#d58e79" stroke-width="1.8" d="M36 175H630M36 246H630"/>
+    <g fill="#a84738" font-family="Georgia,serif" font-size="25" letter-spacing="2">
+      <text x="42" y="66">12.04</text>
+      <text x="222" y="66">12.08</text>
+    </g>
+    <path d="M131 60q21-15 39-3t38-7m-11-1 12 1-3 11" stroke="#b4785b" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/>
+    <path d="M171 61c-36-22-10-37 0-20 13-16 35-2 0 20" fill="#bb5644"/>
+    <g fill="#4c3935" font-family="STKaiti,KaiTi,Kaiti SC,serif">
+      <text x="52" y="159" font-size="42">展信佳。</text>
+      <text x="57" y="231" font-size="50" letter-spacing="5">我的意思是，我好想你。</text>
+    </g>
+    <g stroke="#b76451" stroke-linecap="round" stroke-width="4" opacity=".64">
+      <path d="M378 275q18-6 30 1t24-1 14 2 13 1 16-2 20 4 21 0m-130 19q15-5 25 1t22-2 18 0 33 2 27 0"/>
+      <path d="M534 272c35-38 54 21 3 33-42-36-15-48-3-33"/>
+    </g>
+  </g>
+  <path d="M68 437Q91 423 131 460l50 40H0V267Z" fill="#c57559" opacity=".45"/>
+  <g stroke="#b66a50" stroke-width="3">
+    <path d="M22 500 34 312 340 487 656 301 711 500Z" fill="#d98568"/>
+    <path d="M57 500 339 406Q371 394 404 409L676 500Z" fill="#efa585"/>
+  </g>
+  <use href="#leaf" transform="translate(630 134) rotate(38) scale(1.08)"/>
+  <use href="#leaf" transform="translate(165 418) rotate(-39) scale(.88)"/>
+  <path d="M0 0h800v500H0z" fill="url(#grain)"/>
+</svg>

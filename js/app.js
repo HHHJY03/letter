@@ -86,15 +86,9 @@
     var known = Math.max(0, dayDiff(met, today) + 1);
 
     if (official) {
-      var left = dayDiff(today, official);
-      if (left > 0) {
-        if (countLabel) countLabel.textContent = '距离正式在一起';
-        if (countNum) countNum.textContent = String(left);
-      } else {
-        var together = dayDiff(official, today) + 1;
-        if (countLabel) countLabel.textContent = '在一起的第';
-        if (countNum) countNum.textContent = String(together);
-      }
+      var delta = dayDiff(today, official);
+      if (countLabel) countLabel.textContent = delta > 0 ? ((SITE.countdown || {}).before || '距离正式表白') : '在一起的第';
+      if (countNum) countNum.textContent = String(Math.abs(delta));
     }
 
     if (prefersReduced || known === 0 || daysEl.textContent !== "—") {
@@ -126,48 +120,110 @@
 
   /* ---------------------------------------------- 照片墙 + 灯箱 */
   var photos = (SITE.photos || []).map(function (p) {
-    if (!local && /^assets\/photos\/photo-[1-6]\.svg$/.test(p.src)) {
-      return Object.assign({}, p, {src: p.src + '?v=classic1229'});
-    }
-    return p;
+    var photo = Object.assign({},p);
+    if (!local && photo.src) photo.src += '?v=story0101';
+    return photo;
   });
+  var days = (SITE.milestones || []).map(function (m) {
+    return photos.find(function (p) { return p.id === m.picture; });
+  }).filter(Boolean);
+  var lbGroup = [];
   var lbIndex = 0;
   var lbTrigger = null;
 
-  function makeCard(photo, index) {
-    var card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'polaroid';
-    card.setAttribute('data-index', String(index));
-    card.setAttribute('aria-label', '查看照片：' + (photo.caption || '第 ' + (index + 1) + ' 张'));
+  function galleryGroup(photo) {
+    return photos.filter(function (p) {
+      return photo.extra ? p.extra : p.frame || p.temporary;
+    });
+  }
 
+  // 主页面、里程碑和日记共用同一个图片地址，出错时就地重试。
+  function picture(photo, timeline) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = timeline ? 'moment-photo' : 'polaroid';
+    btn.dataset.kind = photo.id || 'personal';
     var frame = document.createElement('span');
     frame.className = 'polaroid__frame';
-
     var img = document.createElement('img');
-    img.src = photo.src;
-    img.alt = photo.alt || photo.caption || ('照片 ' + (index + 1));
-    img.loading = 'lazy';
+    img.alt = photo.alt || photo.caption || '照片';
     img.decoding = 'async';
-    img.addEventListener('error', function () { card.classList.add('is-broken'); });
-    frame.appendChild(img);
+    if (photo.extra) img.loading = 'lazy';
+    var status = document.createElement('span');
+    status.className = 'photo-status';
+    status.hidden = true;
+    var label = '查看大图，' + photo.caption;
+    btn.setAttribute('aria-label',label);
 
-    var cap = document.createElement('span');
-    cap.className = 'polaroid__cap';
-    cap.textContent = photo.caption || '';
+    if (!timeline) {
+      var copy = document.createElement('span');
+      copy.className = 'polaroid__copy';
+      var cap = document.createElement('span');
+      cap.className = 'polaroid__cap';
+      cap.textContent = photo.caption || '';
+      copy.appendChild(cap);
+      if (photo.key || photo.id === 'campus') {
+        var stamp = document.createElement(photo.key ? 'time' : 'span');
+        stamp.className = 'polaroid__date';
+        if (photo.key) {
+          stamp.dateTime = SITE.us[photo.key];
+          stamp.textContent = stamp.dateTime.replace(/-/g,'.');
+        } else stamp.textContent = photo.line;
+        copy.appendChild(stamp);
+      }
+      if (photo.line && photo.id !== 'campus') {
+        var note = document.createElement('span');
+        note.className = 'polaroid__line';
+        note.textContent = photo.line;
+        copy.appendChild(note);
+      }
+      btn.appendChild(copy);
+    }
+    frame.append(img,status);
+    btn.appendChild(frame);
 
-    card.appendChild(frame);
-    card.appendChild(cap);
-
-    card.addEventListener('click', function () { openLightbox(index, card); });
-    return card;
+    function failed() {
+      btn.classList.remove('loading');
+      btn.classList.add('is-broken');
+      btn.setAttribute('aria-label','重新加载，' + photo.caption);
+      status.textContent = '轻点，重新加载';
+      status.hidden = false;
+    }
+    function setImage(src) {
+      photo.src = src;
+      img.src = src;
+      btn.classList.remove('loading','is-broken');
+      btn.setAttribute('aria-label',label);
+      status.hidden = true;
+    }
+    function loadImage() {
+      if (btn.classList.contains('loading')) return;
+      if (!photo.frame || photo.src) { setImage(photo.src); return; }
+      btn.classList.add('loading');
+      btn.classList.remove('is-broken');
+      status.textContent = '照片加载中…';
+      status.hidden = false;
+      window.letterFrames.load(photo.frame).then(setImage,failed);
+    }
+    img.addEventListener('error',failed);
+    btn.addEventListener('click', function () {
+      if (!photo.src || btn.classList.contains('is-broken')) { loadImage(); return; }
+      lbGroup = timeline ? days : galleryGroup(photo);
+      openLightbox(lbGroup.indexOf(photo),btn);
+    });
+    loadImage();
+    return btn;
   }
 
   function renderGallery() {
     var grid = $('#galleryGrid');
-    if (!grid) return;
-    grid.textContent = '';
-    photos.forEach(function (photo, i) { grid.appendChild(makeCard(photo, i)); });
+    var extras = $('#smallCards');
+    grid.replaceChildren();
+    extras.replaceChildren();
+    photos.forEach(function (p) {
+      if (p.frame || p.temporary) grid.appendChild(picture(p,false));
+      if (p.extra) extras.appendChild(picture(p,false));
+    });
   }
 
   function initPhotoPick() {
@@ -191,28 +247,46 @@
 
       renderGallery();
       if (hint) {
-        hint.textContent = '已经把 ' + files.length + ' 张照片加进来了（只在这次打开时有效）。要永久保存，把照片放进 assets/photos/ 再改 js/data.js。';
+        hint.textContent = '已经把 ' + files.length + ' 张照片加进来了（只在这次打开时有效）。';
       }
       input.value = '';
     });
   }
 
   function showCard(index) {
-    lbIndex = (index + photos.length) % photos.length;
-    var item = photos[lbIndex], image = $('#lbImg');
+    lbIndex = (index + lbGroup.length) % lbGroup.length;
+    var item = lbGroup[lbIndex], image = $('#lbImg');
+    var box = $('#lightbox');
+    box.classList.toggle('is-wide',['view','campus','road','grill','maple','year'].includes(item.id));
+    box.classList.toggle('is-photo',!!item.frame);
+    box.classList.toggle('is-fish',item.id === 'year');
     image.classList.remove('is-loaded');
     image.onload = function () { image.classList.add('is-loaded'); };
     image.alt = item.alt || item.caption || '';
-    image.src = item.src;
-    if (image.complete) image.classList.add('is-loaded');
+    if (item.src) {
+      image.src = item.src;
+      if (image.complete) image.classList.add('is-loaded');
+    } else {
+      image.removeAttribute('src');
+      image.alt = '照片加载中…';
+      window.letterFrames.load(item.frame).then(function (url) {
+        item.src = url;
+        if (item === lbGroup[lbIndex]) {
+          image.alt = item.alt || item.caption;
+          image.src = url;
+        }
+      },function () {
+        if (item === lbGroup[lbIndex]) image.alt = '照片暂时没有打开，请稍后重试。';
+      });
+    }
     $('#lbCap').textContent = item.caption || '';
     $('#memory').textContent = item.note || '';
-    $('#lbCount').textContent = pad(lbIndex + 1) + ' / ' + pad(photos.length);
+    $('#lbCount').textContent = pad(lbIndex + 1) + ' / ' + pad(lbGroup.length);
     $('#lightbox').scrollTop = 0;
   }
 
   function openLightbox(index, trigger) {
-    if (!photos.length) return;
+    if (!lbGroup.length || index < 0) return;
     var box = $('#lightbox');
     lbTrigger = trigger;
     showCard(index);
@@ -401,6 +475,7 @@
       var d = formatDate(entry.date);
       var article = document.createElement('article');
       article.className = 'entry reveal';
+      if (entry.key) article.id = 'entry-' + entry.key;
 
       var aside = document.createElement('div');
       aside.className = 'entry__date';
@@ -441,6 +516,8 @@
       p.textContent = entry.text || '';
 
       inner.appendChild(p);
+      var photo = entry.key && days.find(function (item) { return item.key === entry.key; });
+      if (photo) inner.appendChild(picture(photo,true));
       wrap.appendChild(inner);
 
       body.appendChild(h3);
@@ -451,6 +528,7 @@
 
       function setOpen(open) {
         article.classList.toggle('is-open', open);
+        wrap.inert = !open;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         chev.textContent = open ? '－' : '＋';
       }
@@ -459,7 +537,7 @@
         setOpen(!article.classList.contains('is-open'));
       });
 
-      if (i === 0) setOpen(true);
+      setOpen(i === 0);
     });
   }
 
@@ -519,15 +597,10 @@
     if (!gate) { onPass(); return; }
 
     var riddle = SITE.riddle || null;
-    var raw = (riddle && riddle.answer) ? riddle.answer : SITE.passcode;
-    if (typeof raw === 'string') raw = raw ? [raw] : [];
-    var passes = (Array.isArray(raw) ? raw : [])
-      .map(function (p) { return normalizePass(p); })
-      .filter(Boolean);
-
-    if (!passes.length) {
-      gate.remove();
-      onPass();
+    var frames = window.letterFrames;
+    if (!frames || !window.crypto || !window.crypto.subtle) {
+      $('#gateError').textContent = '请刷新，或在手机自带浏览器里打开这封信。';
+      $('#gateForm').hidden = true;
       return;
     }
 
@@ -547,23 +620,8 @@
     var hint = $('#gateHint');
     if (hint && SITE.gateHint) hint.textContent = SITE.gateHint;
 
-    /* 预演入口只在本机使用。 */
-    if (local && (location.search === '?edit' || preview === 'official')) {
-      $('.gallery__foot').hidden = preview === 'official';
-      gate.remove();
-      onPass();
-      return;
-    }
-
-    var STORE_KEY = 'letter-classic-once';
-    var remembered = false;
-    try { remembered = sessionStorage.getItem(STORE_KEY) === '1'; } catch (e) { remembered = false; }
-
-    if (!local && remembered) {
-      gate.remove();
-      onPass();
-      return;
-    }
+    var rehearsal = local && (location.search === '?edit' || preview === 'official');
+    if (rehearsal) $('.gallery__foot').hidden = preview === 'official';
 
     document.body.classList.add('is-gated');
     document.querySelectorAll('header,main,footer').forEach(function(n){ n.inert = true; });
@@ -574,8 +632,8 @@
 
     function unlock() {
       if (gate.classList.contains('is-open')) return;
-      try { if (!local) sessionStorage.setItem(STORE_KEY, '1'); } catch (e) { /* 无痕模式下可能被拒 */ }
-      if (input) input.blur();
+      input.value = '';
+      input.blur();
       document.body.classList.remove('is-gated');
       window.scrollTo({top:0,behavior:'instant'});
       document.querySelectorAll('header,main,footer').forEach(function(n){ n.inert = false; });
@@ -586,8 +644,11 @@
       onPass();
     }
 
+    frames.restore(rehearsal).then(function (ok) { if (ok) unlock(); });
+
     if (form) {
-      form.addEventListener('submit', function (e) {
+      var submit = $('button',form);
+      form.addEventListener('submit', async function (e) {
         e.preventDefault();
         var value = input ? String(input.value || '').trim() : '';
 
@@ -597,7 +658,18 @@
           return;
         }
 
-        if (passes.indexOf(normalizePass(value)) !== -1) {
+        if (submit.disabled || gate.classList.contains('is-open')) return;
+        submit.disabled = true;
+        var matched;
+        try {
+          matched = await frames.unlock(normalizePass(value));
+        } catch (err) {
+          error.textContent = '信没能打开，请刷新后重试。';
+          return;
+        } finally {
+          submit.disabled = false;
+        }
+        if (matched) {
           unlock();
           return;
         }
@@ -654,6 +726,23 @@
       li.appendChild(date);
       li.appendChild(title);
       li.appendChild(text);
+      var photo = days.find(function (item) { return item.id === m.picture; });
+      if (photo) li.appendChild(picture(photo,true));
+      if (m.key === 'letter') {
+        var read = document.createElement('button');
+        read.type = 'button';
+        read.className = 'read-letter';
+        read.textContent = '读读我收信那天的日记  →';
+        read.addEventListener('click',function () {
+          var entry = $('#entry-letter');
+          var toggle = $('.entry__toggle',entry);
+          if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+          entry.classList.add('is-visible');
+          toggle.focus({preventScroll:true});
+          entry.scrollIntoView({block:'start',behavior:prefersReduced ? 'instant' : 'smooth'});
+        });
+        li.appendChild(read);
+      }
 
       if (!past) {
         var tag = document.createElement('span');
@@ -700,7 +789,7 @@
       var seconds = Math.floor(((now+28800000)%86400000)/1000);
       var s = delta > 0 ? 86400 - seconds : seconds;
       var hms = [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':');
-      var shownDays = String(delta > 0 ? delta : 1-delta);
+      var shownDays = String(Math.abs(delta));
       var label = delta > 0 ? cfg.before : cfg.after;
       if ($('#cdDays').textContent !== shownDays) $('#cdDays').textContent = shownDays;
       if ($('#cdLabel').textContent !== label) $('#cdLabel').textContent = label;
