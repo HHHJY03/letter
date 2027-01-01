@@ -59,10 +59,19 @@ window.SITE = {
       "note": "翻照片翻到这一张，就会停一会儿。思婷，你这样托着脸看镜头，真好看。"
     },
     {
+      "id": "luggage",
+      "frame": "luggage",
+      "timelineOnly": true,
+      "key": "home",
+      "caption": "两个人的行李",
+      "alt": "一起回玉林那天，白色小车的后备厢里装着两个人的行李和一辆红色自行车",
+      "note": "后备厢塞得满满的，连自行车都装下了。我拍的是行李，想记住的是那天和你一起回家。"
+    },
+    {
       "id": "road",
       "src": "assets/art/road.svg",
       "key": "home",
-      "caption": "两个人的行李",
+      "caption": "一起回玉林",
       "alt": "两只行李箱，一辆红色小汽车，沿着群山间的路驶向玉林",
       "note": "从雁山大学城到玉林。车里装着你的行李和我的行李，身边坐着你。"
     },
@@ -146,7 +155,8 @@ window.SITE = {
       "key": "home",
       "title": "一起回玉林",
       "text": "中午，我们在雁山大学城吃了重庆鸡公煲。吃完，我开车载着你，带着咱俩的行李，一起回玉林。",
-      "picture": "road"
+      "picture": "luggage",
+      "illustration": "road"
     },
     {
       "key": "trial",

@@ -124,16 +124,23 @@
     if (!local && photo.src) photo.src += '?v=story0101';
     return photo;
   });
-  var days = (SITE.milestones || []).map(function (m) {
-    return photos.find(function (p) { return p.id === m.picture; });
+  // 时间线点开后，实拍照的下一张可以保留同一天的插画。
+  var days = (SITE.milestones || []).flatMap(function (m) {
+    return [m.picture, m.illustration].filter(Boolean);
+  }).map(function (id) {
+    return photos.find(function (p) { return p.id === id; });
   }).filter(Boolean);
   var lbGroup = [];
   var lbIndex = 0;
   var lbTrigger = null;
 
+  function inGallery(p) {
+    return (p.frame && !p.timelineOnly) || p.temporary;
+  }
+
   function galleryGroup(photo) {
     return photos.filter(function (p) {
-      return photo.extra ? p.extra : p.frame || p.temporary;
+      return photo.extra ? p.extra : inGallery(p);
     });
   }
 
@@ -221,7 +228,7 @@
     grid.replaceChildren();
     extras.replaceChildren();
     photos.forEach(function (p) {
-      if (p.frame || p.temporary) grid.appendChild(picture(p,false));
+      if (inGallery(p)) grid.appendChild(picture(p,false));
       if (p.extra) extras.appendChild(picture(p,false));
     });
   }
@@ -257,7 +264,7 @@
     lbIndex = (index + lbGroup.length) % lbGroup.length;
     var item = lbGroup[lbIndex], image = $('#lbImg');
     var box = $('#lightbox');
-    box.classList.toggle('is-wide',['view','campus','road','grill','maple','year'].includes(item.id));
+    box.classList.toggle('is-wide',['view','campus','luggage','road','grill','maple','year'].includes(item.id));
     box.classList.toggle('is-photo',!!item.frame);
     box.classList.toggle('is-fish',item.id === 'year');
     image.classList.remove('is-loaded');

@@ -1,4 +1,4 @@
-/* 主页面的四张配图只用拆信下句打开。双人相册另行验证。 */
+/* 主页面和日记的实拍配图只用拆信下句打开。双人相册另行验证。 */
 (function () {
   'use strict';
   const cfg = window.SITE.riddle;
@@ -68,7 +68,7 @@
   }
 
   async function load(name) {
-    if (!key || !/^(view|cake|campus|portrait)$/.test(name)) throw Error('图片未打开');
+    if (!key || !/^(view|cake|campus|portrait|luggage)$/.test(name)) throw Error('图片未打开');
     if (!frames.has(name)) {
       const job = packet('assets/photos/' + name + '.js?v=story0101')
         .then(data => open(data,name,key))
